@@ -5,20 +5,81 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>鳥嶼國小英語學習護照v1.9</title>
     
+    <!--
+      網路容錯保護：以下 6 個外部 script 標籤都是從外部網站載入的 (Tailwind、
+      React、Babel、Firebase)，缺一個網頁就完全打不開，卻只會看到一片空白，
+      學生/老師不會知道是「網路問題」還是「電腦壞了」。
+      這段小程式：(1) 任何一個載入失敗時立刻顯示友善提示；
+      (2) 就算每個檔案都「沒有失敗」但整體卡住超過 10 秒沒有正常顯示畫面
+      (例如網路很慢、龜速下載中)，也會顯示同樣的提示，並提供「重新整理」按鈕。
+      這段是純原生 JavaScript，不依賴 React/Babel，所以就算它們兩個都載入
+      失敗，這段提示還是能正常顯示。
+    -->
+    <script>
+      window.__nypsShowLoadError = function (reason) {
+        if (window.__nypsLoadErrorShown) return;
+        window.__nypsLoadErrorShown = true;
+        var box = document.createElement('div');
+        box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f8fafc;color:#1e293b;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:24px;text-align:center;';
+        box.innerHTML =
+          '<div style="max-width:420px;">' +
+          '<div style="font-size:40px;margin-bottom:12px;">📡</div>' +
+          '<div style="font-size:18px;font-weight:bold;margin-bottom:8px;">網頁載入不完整，可能是網路不穩定</div>' +
+          '<div style="font-size:14px;color:#475569;margin-bottom:16px;line-height:1.6;">請確認網路連線正常後，按下面的按鈕重新整理。如果重新整理多次都一樣，請聯絡老師檢查電腦或網路。</div>' +
+          '<button onclick="location.reload()" style="background:#0284c7;color:white;border:none;padding:10px 24px;border-radius:8px;font-size:15px;cursor:pointer;">重新整理</button>' +
+          '</div>';
+        document.body.appendChild(box);
+      };
+      window.__nypsScriptFailed = function (name) {
+        console.error('[nypspassport] 資源載入失敗:', name);
+        window.__nypsShowLoadError('script:' + name);
+      };
+      // 10 秒後如果 #root 裡面還是空的 (代表 React 從沒成功畫出畫面)，
+      // 就當作是網路太慢/卡住，顯示同樣的提示。
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.childElementCount === 0) {
+            window.__nypsShowLoadError('timeout');
+          }
+        }, 10000);
+      });
+
+      // 離線提示橫幅：故意寫成不依賴 React 的原生 JavaScript，直接掛在
+      // <body> 最上方、蓋在所有畫面之上，這樣不管使用者當下在哪一頁
+      // (登入畫面、練習畫面、老師後台...) 斷線/恢復連線都會即時看到，
+      // 不用等某個特定畫面重新渲染。跟上面新加的 Firestore 離線快取
+      // (db.enablePersistence) 搭配：斷線時看到這條提示，代表「資料會
+      // 先存在這台裝置，恢復連線會自動同步」，而不是誤以為資料不見了。
+      window.addEventListener('DOMContentLoaded', function () {
+        var banner = document.createElement('div');
+        banner.id = 'nyps-offline-banner';
+        banner.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;z-index:99998;background:#f59e0b;color:#fff;font-size:13px;text-align:center;padding:6px 8px;font-family:sans-serif;box-shadow:0 1px 4px rgba(0,0,0,0.15);';
+        banner.textContent = '⚠️ 目前離線中，資料會先存在這台裝置，恢復網路連線後會自動同步，請放心繼續使用';
+        document.body.insertBefore(banner, document.body.firstChild);
+        function updateOnlineStatus() {
+          banner.style.display = navigator.onLine ? 'none' : 'block';
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+      });
+    </script>
+
     <!-- 載入 Tailwind CSS (樣式) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
+    <script src="https://cdn.tailwindcss.com" onerror="window.__nypsScriptFailed('Tailwind CSS')"></script>
+
     <!-- 載入 React 和 ReactDOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js" onerror="window.__nypsScriptFailed('React')"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" onerror="window.__nypsScriptFailed('ReactDOM')"></script>
+
     <!-- 載入 Babel (讓瀏覽器看得懂 JSX) -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js" onerror="window.__nypsScriptFailed('Babel')"></script>
 
     <!-- 載入 Firebase (帳號登入 + 學習紀錄資料庫) -->
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js" onerror="window.__nypsScriptFailed('Firebase App')"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js" onerror="window.__nypsScriptFailed('Firebase Auth')"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js" onerror="window.__nypsScriptFailed('Firebase Firestore')"></script>
 
     <style>
         /* 自定義動畫 */
@@ -86,6 +147,14 @@
           // 登入狀態記住在這台裝置上，學生/老師不用每次都重新輸入密碼，
           // 直到自己按登出為止 (Firebase 網頁版預設就是這個行為，這裡明講一次比較保險)。
           auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+          // 開啟離線資料快取/離線寫入佇列：學校網路常常不穩定，加了這個之後，
+          // 短暫斷線時畫面還是讀得到資料 (本機快取)，寫入 (過關、蓋章、加點等)
+          // 也會先存在本機、等網路恢復自動同步上去，不會整個卡住或悄悄遺失。
+          // synchronizeTabs 讓同一台裝置就算開兩個分頁也不會衝突。如果瀏覽器
+          // 太舊不支援，就直接略過，網路正常時系統照常運作、不受影響。
+          db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
+            console.warn('[nypspassport] 無法開啟 Firestore 離線快取:', err.code);
+          });
         }
 
         // --- 通用小工具 ---
@@ -851,17 +920,17 @@
           }
         };
 
-        // curriculumData æ¯ãå§å»ºé¡åº« + èå¸«èªè¨é¡åº«ãåä½µå¾ççµæã
-        // ç¨ let (å¯è®çæ¨¡çµå±¤ç´è®æ¸) èä¸æ¯ constï¼æ¯å çº buildChoices ç­
-        // å½å¼é½æ¯ç´æ¥è®éåè®æ¸æ¬èº« (ä¸æ¯éé React props)ï¼åªè¦èå¸«æ°å¢
-        // å®å­å¾éæ°æå® curriculumDataï¼å¨é¨ç¨å¼ç¢¼å°±æèªååå°æ°è³æï¼
-        // å®å¨ä¸ç¨æ¹ä»»ä½å¼å« curriculumData çå°æ¹ã
+        // curriculumData 是「內建題庫 + 老師自訂題庫」合併後的結果。
+        // 用 let (可變的模組層級變數) 而不是 const，是因為 buildChoices 等
+        // 函式都是直接讀這個變數本身 (不是透過 React props)，只要老師新增
+        // 單字後重新指定 curriculumData，全部程式碼就會自動吃到新資料，
+        // 完全不用改任何呼叫 curriculumData 的地方。
         let curriculumData = BUILTIN_CURRICULUM;
 
-        // æèå¸«å¨å¾å°æ°å¢çèªè¨å®å­/å®ååä½µé²å§å»ºé¡åº«ã
-        // customWordsByGrade æ ¼å¼ï¼{ "Grade 3": { "æå®å": [{en,zh}, ...] }, ... }
-        // - å¦æå®ååç¨±è·å§å»ºçä¸æ¨£ï¼èªè¨å®å­æãéå ãå¨å¾é¢ (ä¸æè¦èå§å»ºçå­)ã
-        // - å¦ææ¯å¨æ°çå®ååç¨±æ¢ä¸»æè®æéåå¹´ç´åºä¸ä¸åæ°çå®åã
+        // 把老師在後台新增的自訂單字/單元合併進內建題庫。
+        // customWordsByGrade 格式：{ "Grade 3": { "某單元": [{en,zh}, ...] }, ... }
+        // - 如果單元名稱跟內建的一樣，自訂單字會「附加」在後面 (不會覆蓋內建的字)。
+        // - 如果是全新的單元名稱就會變成這個年級底下一個新的單元。
         const mergeCurriculum = (builtin, customWordsByGrade) => {
           if (!customWordsByGrade || Object.keys(customWordsByGrade).length === 0) return builtin;
           const merged = {};
@@ -1325,7 +1394,19 @@
               recognitionRef.current.onerror = (event) => {
                 if (timeoutRef.current) clearTimeout(timeoutRef.current);
                 console.error("Speech error", event.error);
-                setResult('error');
+                // 語音辨識是送到瀏覽器雲端服務做的，不是裝置本機處理，所以
+                // 網路不穩定時常常會失敗——但預設訊息只會說「沒聽到聲音」，
+                // 學生會誤以為是自己發音或麥克風的問題，一直重試也沒用。
+                // 這裡依照瀏覽器回報的錯誤類型分開顯示，網路問題才提示網路。
+                if (event.error === 'network') {
+                  setResult('network');
+                } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                  setResult('denied');
+                } else if (event.error === 'audio-capture') {
+                  setResult('nomic');
+                } else {
+                  setResult('error');
+                }
                 setIsListening(false);
               };
 
@@ -1399,7 +1480,10 @@
                     {result === 'listening' && <span className="text-sky-500 text-sm animate-pulse">正在聆聽...</span>}
                     {result === 'success' && <span className="text-green-600 font-bold flex items-center gap-1"><Icons.Star size={14} fill="currentColor"/> Perfect!</span>}
                     {result === 'good' && <span className="text-orange-500 font-bold">Good! ({transcript})</span>}
-                    {result === 'error' && <span className="text-red-400 text-xs">沒聽到聲音，請再試一次</span>}
+                    {result === 'error' && <span className="text-red-400 text-xs">沒聽到聲音，請再試一次（如果一直都聽不到，可能是網路不穩定）</span>}
+                    {result === 'network' && <span className="text-amber-500 text-xs">⚠️ 網路連線不穩定，語音辨識連不上，請稍後再試，或直接找老師手動過關</span>}
+                    {result === 'denied' && <span className="text-red-400 text-xs">瀏覽器沒有麥克風權限，請檢查瀏覽器設定是否允許使用麥克風</span>}
+                    {result === 'nomic' && <span className="text-red-400 text-xs">偵測不到麥克風，請確認裝置有麥克風、沒有被其他程式占用</span>}
                     {result === 'idle' && <span className="text-gray-400 text-xs">點擊麥克風練習發音</span>}
                 </div>
                 
@@ -1429,6 +1513,10 @@
           const [currentGrade, setCurrentGrade] = useState(null);
           const [currentTopic, setCurrentTopic] = useState(null);
           const [speakingItem, setSpeakingItem] = useState(null);
+          // 有些裝置(尤其是 Chromebook)語音播放會失敗但完全沒聲音、也沒有任何
+          // 提示，學生只會覺得「按了沒反應」。這個旗標讓我們每個學生每次登入
+          // 只提醒一次「這台裝置語音可能有問題」，避免每次點擊都跳出來煩人。
+          const [ttsWarned, setTtsWarned] = useState(false);
 
           const [gameCards, setGameCards] = useState([]);
           const [selectedCards, setSelectedCards] = useState([]);
@@ -1498,7 +1586,17 @@
               utterance.onerror = (e) => {
                   console.warn("語音播放中斷或失敗:", e);
                   setSpeakingItem(null);
-                  window.speechSynthesis.cancel(); 
+                  window.speechSynthesis.cancel();
+                  // 'interrupted'/'canceled' 是正常現象 (例如快速連續點擊、或
+                  // 換下一題時我們自己主動呼叫 cancel() 造成的)，不算故障、
+                  // 不用提醒學生；其他錯誤 (例如裝置沒有語音引擎、網路不通)
+                  // 才提醒一次，避免學生一直按「聽發音」卻完全沒聲音、還不知道
+                  // 是裝置的問題不是自己按錯。
+                  const benignErrors = ['interrupted', 'canceled'];
+                  if (!benignErrors.includes(e.error) && !ttsWarned) {
+                      setTtsWarned(true);
+                      alert('這台裝置的語音播放好像有問題（可能是音量太小、沒有安裝語音引擎，或網路不穩），可以請老師幫忙確認裝置設定，或換一台電腦/平板試試看。');
+                  }
               };
 
               setTimeout(() => {
@@ -1716,6 +1814,13 @@
                     // 片語/句子 -> 打散單字重組；單一單字 -> 打散字母重組
                     const parts = currentText.includes(' ') ? currentText.split(' ') : currentText.split('');
                     setScrambleParts({ available: [...parts].sort(() => Math.random() - 0.5), placed: [] });
+                    // 暫時的除錯訊息：曾經有學生反映「題目跟拼字選項對不起來」
+                    // (例如題目是 tiger，打散的字母卻是 lion 的)，但目前追不出
+                    // 重現步驟。這行印出每一題實際配對到的目標單字/打散結果，
+                    // 之後如果又發生，打開瀏覽器開發者工具的 Console 就能看到
+                    // 當下真正抓到的是哪個字，方便抓出實際原因；確認沒問題後
+                    // 可以整行刪掉。
+                    console.log(`[nypspassport] 排字題目 #${spellingIndex + 1}/${spellingQueue.length}：目標="${currentText}" 中文="${spellingQueue[spellingIndex].zh}" 打散結果=`, parts);
                 }
                 setUserSpelling('');
                 setSpellingFeedback('idle');
@@ -1886,8 +1991,13 @@
 
           const handleCardClick = (index) => {
             if (isWrong) return;
-            if (selectedCards.includes(index)) return;
             if (matchedPairs.includes(gameCards[index].pairId.toString())) return;
+            if (selectedCards.includes(index)) {
+              // 點第二次同一張卡：取消這張卡的選取，不用被迫跟別張卡比對、
+              // 白白算一次答錯——選錯第一張卡的時候可以直接點掉它重選。
+              setSelectedCards(selectedCards.filter(i => i !== index));
+              return;
+            }
 
             const newSelected = [...selectedCards, index];
             setSelectedCards(newSelected);
