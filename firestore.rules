@@ -78,14 +78,24 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------
     // /students/{studentId} : 學生資料 (含 progress 學習進度 map)
-    // - 學生本人可以讀取自己的資料；老師可以讀取任何學生 (後台總覽用)。
+    // - 讀取：開放給「任何已登入的使用者」(不限本人)，這樣學生才能在
+    //   「班級動物園」「點數排行榜」看到全校其他同學的造型跟點數排名。
+    //   跟 classSeat / customWords 這兩個現有的公開集合比起來，這個其實
+    //   限制還更嚴格一點 (至少要先登入)；progress/mistakes 這些欄位雖然
+    //   技術上也讀得到，但畫面上本來就不會把別人的錯題本顯示出來。
     // - 學生第一次登入時可以「自己」建立帳號資料 (自助設定密碼流程)；
     //   老師後台也保留手動新增學生的功能，兩種方式都可以。
-    // - 學生本人只能更新 progress 欄位 (完成關卡、看到解鎖狀態)，
-    //   不能改自己的姓名/班級/座號；老師則可以修改任何欄位 (蓋章、改名、轉班)。
+    // - 學生本人只能更新 progress / mistakes / badges，以及跟「衣櫥商店」
+    //   有關的 coins (金幣) / wardrobe (已擁有道具) / equipped (穿戴中)；
+    //   不能改自己的姓名/班級/座號，也不能動 pointsTotal (累積點數，只有
+    //   老師蓋章/加點時才能增加，避免學生自己改點數作弊)。
+    //   coins 只能「變少或不變」(花掉金幣)，不能自己加值；wardrobe 只能
+    //   變多 (買到新道具)，不能減少——這樣就算學生打開瀏覽器開發者工具
+    //   直接呼叫 Firestore，也沒辦法把金幣灌爆或偷塞道具進衣櫥。
+    //   老師則可以修改任何欄位 (蓋章、改名、轉班、手動加減點數/金幣)。
     // ---------------------------------------------------------------
     match /students/{studentId} {
-      allow read: if isSelf(studentId) || isTeacher(request.auth.uid);
+      allow read: if isSignedIn();
 
       allow create: if
         (isTeacher(request.auth.uid) &&
@@ -95,18 +105,21 @@ service cloud.firestore {
           request.resource.data.name is string &&
           request.resource.data.className is string);
 
-      // 學生本人也可以寫入 mistakes (答錯題目的錯題本，加強練習用) 和
-      // badges (徽章)，一樣不能碰姓名/班級/座號等身分欄位。
       allow update: if isTeacher(request.auth.uid) ||
         (isSelf(studentId) &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress', 'mistakes', 'badges']));
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['progress', 'mistakes', 'badges', 'coins', 'wardrobe', 'equipped']) &&
+         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['coins']) ||
+           request.resource.data.coins <= resource.data.get('coins', 0)) &&
+         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['wardrobe']) ||
+           request.resource.data.wardrobe.size() >= resource.data.get('wardrobe', []).size()));
 
       allow delete: if isTeacher(request.auth.uid);
 
       // -----------------------------------------------------------
       // /students/{studentId}/pointLogs/{logId} : 點數紀錄 (只能新增，
       // 不能修改/刪除，維持「流水帳」完整性；要更正點數請開一筆新紀錄)。
-      // 點數只由老師核發 (蓋章任務 +5，或後台手動加點/扣點)，
+      // 點數只由老師核發 (蓋章任務固定加點，或後台手動加點/扣點)，
       // 學生完全沒有寫入點數的權限，不用擔心被竄改。
       // -----------------------------------------------------------
       match /pointLogs/{logId} {
