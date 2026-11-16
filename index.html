@@ -4065,6 +4065,8 @@
           const [moveError, setMoveError] = useState('');
           const [moveConflict, setMoveConflict] = useState(null);
           const [moveDoneMsg, setMoveDoneMsg] = useState('');
+          const [backfillBusy, setBackfillBusy] = useState(false);
+          const [backfillMsg, setBackfillMsg] = useState('');
 
           useEffect(() => {
             if (!selectedClass) { setStudents([]); return; }
@@ -4206,6 +4208,51 @@
             setMoveBusy(false);
           };
 
+          // 衣櫥商店上線「之前」核發的點數 (存在 pointLogs 裡) 不會自動換算
+          // 成金幣/排行榜用的 pointsTotal——上線之後新的蓋章/加點，程式碼
+          // 已經會自動同步，但上線之前已經存在的歷史點數需要補一次。
+          // COIN_FEATURE_LAUNCH_MS 是這個功能上線的時間點：只把「這個時間點
+          // 之前」核發的點數算進補點金額，避免跟上線後自動同步的部分重複
+          // 計算。每位學生補過一次後會記上 coinsBackfilledAt 旗標，之後
+          // 重複按這顆按鈕也不會對同一位學生重複加值，可以放心多按。
+          const COIN_FEATURE_LAUNCH_MS = Date.parse('2026-11-16T01:12:55.000Z');
+
+          const backfillHistoricalCoins = async () => {
+            if (backfillBusy) return;
+            if (!window.confirm('這會幫全校學生，把「衣櫥商店上線之前」已經累積的點數，一次性加進金幣和排行榜點數。每位學生只會補一次，不會重複加。確定要執行嗎？')) {
+              return;
+            }
+            setBackfillBusy(true);
+            setBackfillMsg('同步中，請稍候...（學生人數比較多的話可能要等個幾秒到幾十秒）');
+            try {
+              const allSnap = await db.collection('students').get();
+              let done = 0, skipped = 0;
+              for (const docSnap of allSnap.docs) {
+                const data = docSnap.data() || {};
+                if (data.coinsBackfilledAt) { skipped++; continue; }
+                const logsSnap = await docSnap.ref.collection('pointLogs').get();
+                let sum = 0;
+                logsSnap.forEach(logDoc => {
+                  const d = logDoc.data() || {};
+                  const ms = (d.createdAt && typeof d.createdAt.toMillis === 'function') ? d.createdAt.toMillis() : 0;
+                  // 沒有時間戳記的舊資料、或時間早於上線時刻的，都算「歷史點數」要補。
+                  if (!ms || ms < COIN_FEATURE_LAUNCH_MS) sum += (d.delta || 0);
+                });
+                await docSnap.ref.set({
+                  coins: firebase.firestore.FieldValue.increment(sum),
+                  pointsTotal: firebase.firestore.FieldValue.increment(sum),
+                  coinsBackfilledAt: firebase.firestore.FieldValue.serverTimestamp(),
+                }, { merge: true });
+                done++;
+              }
+              setBackfillMsg(`完成！已經幫 ${done} 位學生補上歷史點數${skipped > 0 ? `，另外 ${skipped} 位先前已經補過、自動略過` : ''}。`);
+            } catch (err) {
+              console.error('[nypspassport] 同步歷史點數失敗:', err && err.code, err && err.message);
+              setBackfillMsg('同步失敗，請確認網路連線正常後再試一次；如果一直失敗，請確認 firestore.rules 是否已經重新發布。');
+            }
+            setBackfillBusy(false);
+          };
+
           // 待關心名單：這個班級裡「完全還沒開始練習」或「超過 STALE_DAYS 天
           // 沒有任何關卡活動」的學生，讓老師一眼就能看出誰需要多關心一下。
           const attentionList = students.filter(s => {
@@ -4297,6 +4344,21 @@
                       {addWordMsg && <p className="text-sm text-orange-600 md:col-span-5">{addWordMsg}</p>}
                     </div>
                   )}
+                </div>
+
+                <div className="bg-white rounded-2xl shadow p-4 mb-6">
+                  <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-1"><Icons.Coins size={18} /> 衣櫥商店：同步歷史點數</h3>
+                  <p className="text-xs text-gray-400 mb-2">
+                    衣櫥商店上線「之前」核發的點數，還沒有自動換算成金幣/排行榜點數。按下面的按鈕可以幫全校學生一次性補上（每位學生只會補一次、不會重複加，可以放心多按幾次）。上線之後新蓋章/加點的，系統已經會自動同步，不用再補。
+                  </p>
+                  <button
+                    onClick={backfillHistoricalCoins}
+                    disabled={backfillBusy}
+                    className="px-4 py-2 bg-amber-400 text-amber-900 rounded-full font-bold text-sm hover:bg-amber-500 disabled:opacity-50"
+                  >
+                    {backfillBusy ? '同步中...' : '🔄 一鍵同步全校歷史點數'}
+                  </button>
+                  {backfillMsg && <p className="text-sm text-gray-600 mt-2">{backfillMsg}</p>}
                 </div>
 
                 {selectedClass && !loading && students.length > 0 && (attentionList.length > 0 || topMistakes.length > 0) && (
