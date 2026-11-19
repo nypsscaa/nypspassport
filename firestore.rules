@@ -92,6 +92,8 @@ service cloud.firestore {
     //   coins 只能「變少或不變」(花掉金幣)，不能自己加值；wardrobe 只能
     //   變多 (買到新道具)，不能減少——這樣就算學生打開瀏覽器開發者工具
     //   直接呼叫 Firestore，也沒辦法把金幣灌爆或偷塞道具進衣櫥。
+    //   readingProgress (課文朗讀每句的分數/過關紀錄) 學生自己可以寫，但
+    //   「給點數」一樣只能由老師蓋章，學生寫這個欄位拿不到任何點數或金幣。
     //   老師則可以修改任何欄位 (蓋章、改名、轉班、手動加減點數/金幣)。
     // ---------------------------------------------------------------
     match /students/{studentId} {
@@ -108,7 +110,7 @@ service cloud.firestore {
       allow update: if isTeacher(request.auth.uid) ||
         (isSelf(studentId) &&
          request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['progress', 'mistakes', 'badges', 'coins', 'wardrobe', 'equipped']) &&
+           .hasOnly(['progress', 'mistakes', 'badges', 'coins', 'wardrobe', 'equipped', 'readingProgress']) &&
          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['coins']) ||
            request.resource.data.coins <= resource.data.get('coins', 0)) &&
          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['wardrobe']) ||

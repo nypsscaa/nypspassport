@@ -2060,8 +2060,762 @@
           );
         };
 
-        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onExit }) => {
+        // =================================================================
+        // 課文朗讀
+        // 課本對話用「聊天室」的樣式呈現：每一句旁邊放說話角色的像素頭像，
+        // 不放課本的插圖 (網站是公開的，也比較省網路流量)。角色頭像是我們
+        // 自己畫的簡單像素圖，只取名字跟主要配色，不是照課本角色描的。
+        //
+        // 學生每句先聽、再唸；用語音辨識結果「以單字為單位」比對，給分數，
+        // 並標出哪些字電腦沒聽清楚 (點一下可以聽正確發音)。全部句子都過關
+        // (或連續失敗後標記「請老師聽」) 就算唸完整課，進老師後台「待蓋章」，
+        // 老師確認後蓋章才會給點數/金幣 (跟任務蓋章同樣的機制)。
+        // =================================================================
+        const READING_STAMP_POINTS = 10;
+
+        const READING_CAST = {
+          Kevin: {
+            name: 'Kevin', bg: '#fce7f3',
+            palette: { h: '#7c4a1e', s: '#f8cfa4', e: '#1e293b', p: '#fca5a5', m: '#c2410c', t: '#db2777' },
+            rows: [
+              "..............",
+              "....hhhhhh....",
+              "...hhhhhhhh...",
+              "..hhhhhhhhhh..",
+              "..hssssssssh..",
+              "..ssssssssss..",
+              "..sseesseess..",
+              "..ssssssssss..",
+              "..pssssssssp..",
+              "..sssmmmmsss..",
+              "...ssssssss...",
+              "....ssssss....",
+              "...tttttttt...",
+              "..tttttttttt..",
+            ],
+          },
+          Amy: {
+            name: 'Amy', bg: '#fef9c3',
+            palette: { h: '#ef6b4a', s: '#f8cfa4', e: '#1e3a8a', p: '#fca5a5', m: '#c2410c', y: '#facc15' },
+            rows: [
+              "..............",
+              "....hhhhhh....",
+              "...hhhhhhhh...",
+              "..hhhhhhhhhh..",
+              ".hhhhhhhhhhhh.",
+              "hhsssssssssshh",
+              "hhsseesseesshh",
+              "hhsssssssssshh",
+              "hhpssssssssphh",
+              ".hsssmmmmsssh.",
+              ".h.ssssssss.h.",
+              "....ssssss....",
+              "...yyyyyyyy...",
+              "..yyyyyyyyyy..",
+            ],
+          },
+          Boka: {
+            name: 'Boka', bg: '#e0f2fe',
+            palette: { o: '#f97316', b: '#38bdf8', e: '#1e293b', n: '#1e40af', p: '#fb923c', m: '#b91c1c', w: '#ffffff', d: '#0e7490' },
+            rows: [
+              ".o..........o.",
+              ".oo........oo.",
+              "..obbbbbbbbo..",
+              ".bbbbbbbbbbbb.",
+              "bbbbbbbbbbbbbb",
+              "bbeebbbbbbeebb",
+              "bbeebbnnbbeebb",
+              "bpbbbbbbbbbbpb",
+              "bbmmmmmmmmmmbb",
+              "bbmwwmmmmwwmbb",
+              "bbbmmmmmmmmbbb",
+              ".bbbbbbbbbbbb.",
+              ".bdbbbbbbbbdb.",
+              "..bbbbbbbbbb..",
+            ],
+          },
+          Jello: {
+            name: 'Jello', bg: '#fdf2f8',
+            palette: { k: '#f9a8d4', w: '#ffffff', l: '#3b82f6', p: '#f472b6', m: '#be185d' },
+            rows: [
+              ".....kkk......",
+              "....kkkkk.....",
+              "...kkkkkkkk...",
+              "..kkkkkkkkkk..",
+              ".kkkkkkkkkkkk.",
+              ".kkwwkkkkwwkk.",
+              ".kkwlkkkkwlkk.",
+              "kkkkkkkkkkkkkk",
+              "kpkkkkkkkkkkpk",
+              "kkkkkmmmmkkkkk",
+              "kkkkkkmmkkkkkk",
+              ".kkkkkkkkkkkk.",
+              ".kkkkkkkkkkkk.",
+              "..kk.kkkk.kk..",
+            ],
+          },
+          Guide: {
+            name: '導遊', bg: '#dcfce7',
+            palette: { c: '#15803d', h: '#6b4423', s: '#f5c99b', e: '#1e293b', m: '#c2410c', v: '#16a34a', w: '#f8fafc' },
+            rows: [
+              "..............",
+              "....cccccc....",
+              "...cccccccc...",
+              "..cccccccccc..",
+              ".ccccccccccc..",
+              "..hssssssssh..",
+              "..sseesseess..",
+              "..ssssssssss..",
+              "..ssssssssss..",
+              "..sssmmmmsss..",
+              "...ssssssss...",
+              "....ssssss....",
+              "...vvwwwwvv...",
+              "..vvvwwwwvvv..",
+            ],
+          },
+          Joe: {
+            name: 'Joe', bg: '#fef3c7',
+            palette: { h: '#c2410c', s: '#f8cfa4', e: '#15803d', f: '#d97706', m: '#b91c1c', g: '#22c55e' },
+            rows: [
+              "..............",
+              "...hhhhhh.h...",
+              "..hhhhhhhhh...",
+              "..hhhhhhhhhh..",
+              "..hhhhhhhhhh..",
+              "..hsssssssshh.",
+              "..sseesseess..",
+              "..ssssssssss..",
+              "..sfsfssfsfs..",
+              "..sssmmmmsss..",
+              "...ssssssss...",
+              "....ssssss....",
+              "...gggggggg...",
+              "..gggggggggg..",
+            ],
+          },
+          Ella: {
+            name: 'Ella', bg: '#ffedd5',
+            palette: { h: '#1f1f1f', s: '#8d5524', e: '#0a0a0a', y: '#facc15', m: '#e11d48', o: '#f97316' },
+            rows: [
+              "..............",
+              "....hhhhhh....",
+              "..hhhhhhhhhh..",
+              ".hhhhhhhhhhhh.",
+              "hhhhhhhhhhhhhh",
+              "hhsssssssssshh",
+              "hhsseesseesshh",
+              "hhsssssssssshh",
+              ".yssssssssssy.",
+              "..sssmmmmsss..",
+              "...ssssssss...",
+              "....ssssss....",
+              "...oooooooo...",
+              "..oooooooooo..",
+            ],
+          },
+          Tommy: {
+            name: 'Tommy', bg: '#e0f2fe',
+            palette: { h: '#fcd34d', s: '#fde4c8', e: '#2563eb', p: '#fca5a5', m: '#c2410c', b: '#38bdf8', w: '#ffffff' },
+            rows: [
+              "..............",
+              "...h.hhhh.h...",
+              "...hhhhhhhh...",
+              "..hhhhhhhhhh..",
+              "..hhhhhhhhhh..",
+              "..hssssssssh..",
+              "..sseesseess..",
+              "..ssssssssss..",
+              "..pssssssssp..",
+              "..sssmmmmsss..",
+              "...ssssssss...",
+              "....ssssss....",
+              "...bwbwbwbw...",
+              "..bwbwbwbwbw..",
+            ],
+          },
+          Mom: {
+            name: '媽媽', bg: '#fce7f3',
+            palette: { h: '#a0522d', s: '#fbd5b5', e: '#1e293b', p: '#fca5a5', m: '#be123c', w: '#f8fafc', g: '#94a3b8' },
+            rows: [
+              "..............",
+              "...hhhhhhhh...",
+              "..hhhhhhhhhh..",
+              ".hhhhhhhhhhhh.",
+              ".hhhhhhhhhhhh.",
+              ".hhsssssssshh.",
+              ".hsseesseessh.",
+              ".hssssssssssh.",
+              ".hpssssssssph.",
+              ".hsssmmmmsssh.",
+              "..hssssssssh..",
+              "....ssssss....",
+              "...wgwgwgwg...",
+              "..wgwgwgwgwg..",
+            ],
+          },
+          Doctor: {
+            name: '醫生', bg: '#dbeafe',
+            palette: { h: '#78350f', s: '#f8cfa4', e: '#1e293b', k: '#7dd3fc', w: '#ffffff', r: '#94a3b8' },
+            rows: [
+              "..............",
+              "...hhhhhhhh...",
+              "..hhhhhhhhhh..",
+              ".hhhhhhhhhhhh.",
+              ".hhsssssssshh.",
+              ".hsseesseessh.",
+              ".hssssssssssh.",
+              ".hkkkkkkkkkkh.",
+              ".hkkkkkkkkkkh.",
+              ".hhkkkkkkkkhh.",
+              "..h.ssssss.h..",
+              "....ssssss....",
+              "...wwwrrwww...",
+              "..wwwwwwwwww..",
+            ],
+          },
+        };
+
+        // 課文清單。n 是課本對話框上的編號，speaker 是說話的角色，zh 是中文翻譯。
+        // 一個對話框太長 (超過 12 個字) 就拆成 a/b 兩句分開唸，
+        // 句子越長語音辨識越容易出錯，學生也比較容易挫折。
+        const READING_LESSONS = [
+          {
+            id: 'g5a_u1', grade: '五年級', term: '上學期', unit: 'Unit 1', short: '五上 Unit 1',
+            lines: [
+              { n: 1,  speaker: 'Jello', text: "I'm thirsty.", zh: '我好渴。' },
+              { n: 2,  speaker: 'Amy',   text: "Me too. I need more water.", zh: '我也是。我需要更多水。' },
+              { n: 3,  speaker: 'Jello', text: "Juice! I like juice. Do you like juice?", zh: '果汁！我喜歡果汁。你喜歡果汁嗎？' },
+              { n: 4,  speaker: 'Amy',   text: "No, I don't. I like water.", zh: '不，我不喜歡。我喜歡水。' },
+              { n: 5,  speaker: 'Jello', text: "Does Kevin like juice?", zh: 'Kevin 喜歡果汁嗎？' },
+              { n: 6,  speaker: 'Amy',   text: "Yes, he does.", zh: '是的，他喜歡。' },
+              { n: 7,  speaker: 'Jello', text: "Boka likes milk tea.", zh: 'Boka 喜歡奶茶。' },
+              { n: 8,  speaker: 'Jello', text: "Kevin, one for you and one for me.", zh: 'Kevin，一瓶給你，一瓶給我。' },
+              { n: 9,  speaker: 'Kevin', text: "Thank you, but I need water now.", zh: '謝謝你，但我現在需要的是水。' },
+              { n: 10, speaker: 'Boka',  text: "I'm still thirsty.", zh: '我還是好渴。' },
+              { n: 11, speaker: 'Jello', text: "Me too. How come?", zh: '我也是。怎麼會這樣？' },
+              { n: 12, speaker: 'Kevin', text: "Drink some water.", zh: '喝點水吧。' },
+              { n: 13, speaker: 'Boka',  text: "We're not thirsty now. Water is the best.", zh: '我們現在不渴了。水是最棒的。' },
+            ],
+          },
+          {
+            id: 'g5a_u2', grade: '五年級', term: '上學期', unit: 'Unit 2', short: '五上 Unit 2',
+            lines: [
+              { n: 1,  speaker: 'Kevin', text: "Let's make fruit salad!", zh: '我們來做水果沙拉吧！' },
+              { n: 2,  speaker: 'Jello', text: "Let's wash our hands first.", zh: '我們先洗手吧。' },
+              { n: 3,  speaker: 'Jello', text: "How many oranges do we need?", zh: '我們需要幾顆柳橙？' },
+              { n: 4,  speaker: 'Boka',  text: "We need six oranges.", zh: '我們需要六顆柳橙。' },
+              { n: 5,  speaker: 'Kevin', text: "Save the peel, Jello. We can make orange peel cleaner.", zh: 'Jello，把果皮留下來。我們可以做橘皮清潔劑。' },
+              { n: 6,  speaker: 'Jello', text: "So many grapes! How many grapes do we need?", zh: '好多葡萄！我們需要幾顆葡萄？' },
+              { n: 7,  speaker: 'Kevin', text: "We need a lot.", zh: '我們需要很多。' },
+              { n: 8,  speaker: 'Boka',  text: "I like grapes.", zh: '我喜歡葡萄。' },
+              { n: 9,  speaker: 'Kevin', text: "Boka, are you OK?", zh: 'Boka，你還好嗎？' },
+              { n: 10, speaker: 'Boka',  text: "Phew! That was close!", zh: '呼！好險！' },
+              { n: 11, speaker: 'Jello', text: "Be careful next time, Boka.", zh: 'Boka，下次要小心喔。' },
+            ],
+          },
+          {
+            id: 'g5a_u3', grade: '五年級', term: '上學期', unit: 'Unit 3', short: '五上 Unit 3',
+            lines: [
+              { n: 1,  speaker: 'Amy',   text: "It's sunny. Let's go to the zoo.", zh: '天氣很晴朗。我們去動物園吧。' },
+              { n: 2,  speaker: 'Jello', text: "Good idea!", zh: '好主意！' },
+              { n: 3,  speaker: 'Jello', text: "Is it Sunday today?", zh: '今天是星期天嗎？' },
+              { n: 4,  speaker: 'Kevin', text: "No, it isn't.", zh: '不，不是。' },
+              { n: 5,  speaker: 'Boka',  text: "What day is today?", zh: '今天星期幾？' },
+              { n: 6,  speaker: 'Kevin', text: "It's Monday. It's a holiday.", zh: '今天星期一。今天放假。' },
+              { n: 7,  speaker: 'Boka',  text: "The zoo is closed today.", zh: '動物園今天沒有開。' },
+              { n: 8,  speaker: 'Jello', text: "Where can we go?", zh: '我們可以去哪裡？' },
+              { n: 9,  speaker: 'Amy',   text: "Let's go to the park.", zh: '我們去公園吧。' },
+              { n: 10, speaker: 'Kevin', text: "It's raining.", zh: '下雨了。' },
+              { n: 11, speaker: 'Boka',  text: "Oh, no! What can we do?", zh: '喔，不！我們可以做什麼？' },
+              { n: 12, speaker: 'Amy',   text: "Let's go home.", zh: '我們回家吧。' },
+              { n: 13, speaker: 'Boka',  text: "I like this game!", zh: '我喜歡這個遊戲！' },
+              { n: 14, speaker: 'Kevin', text: "We can have a good time, rain or shine.", zh: '不管下雨還是晴天，我們都可以玩得很開心。' },
+              { n: 15, speaker: 'Amy',   text: "It's a fun day!", zh: '真是有趣的一天！' },
+            ],
+          },
+          {
+            id: 'g5a_u4', grade: '五年級', term: '上學期', unit: 'Unit 4', short: '五上 Unit 4',
+            lines: [
+              { n: 1,  speaker: 'Amy',   text: "I love math.", zh: '我愛數學。' },
+              { n: 2,  speaker: 'Kevin', text: "Not me. I don't like numbers.", zh: '我不是。我不喜歡數字。' },
+              { n: 3,  speaker: 'Kevin', text: "And I really don't like THIS number.", zh: '而且我真的很不喜歡「這個」數字。' },
+              { n: 4,  speaker: 'Jello', text: "Then what's your favorite subject?", zh: '那你最喜歡的科目是什麼？' },
+              { n: 5,  speaker: 'Kevin', text: "My favorite subject is English.", zh: '我最喜歡的科目是英文。' },
+              { n: 6,  speaker: 'Amy',   text: "How about you, Jello?", zh: 'Jello，那你呢？' },
+              { n: 7,  speaker: 'Jello', text: "My favorite subject is art.", zh: '我最喜歡的科目是美術。' },
+              { n: 8,  speaker: 'Amy',   text: "What's Boka's favorite subject?", zh: 'Boka 最喜歡的科目是什麼？' },
+              { n: 9,  speaker: 'Jello', text: "His favorite subject is PE.", zh: '他最喜歡的科目是體育。' },
+              { n: 10, speaker: 'Amy',   text: "Boka, I guess you like Tuesday.", zh: 'Boka，我猜你喜歡星期二。' },
+              { n: 11, speaker: 'Boka',  text: "Yes! How do you know that?", zh: '對！你怎麼知道？' },
+              { n: 12, speaker: 'Jello', text: "You have PE class on Tuesday.", zh: '你星期二有體育課。' },
+              { n: 13, id: '13a', speaker: 'Boka', text: "I also have cooking class on Tuesday.", zh: '我星期二也有烹飪課。' },
+              { n: 13, id: '13b', speaker: 'Boka', text: "That's my favorite class, too.", zh: '那也是我最喜歡的課。' },
+            ],
+          },
+          {
+            id: 'g6a_u1', grade: '六年級', term: '上學期', unit: 'Unit 1', short: '六上 Unit 1',
+            lines: [
+              { n: 1,  speaker: 'Guide', text: "Welcome, everyone.", zh: '歡迎大家。' },
+              { n: 2,  speaker: 'Amy',   text: "I can't wait to go whale watching.", zh: '我等不及要去賞鯨了。' },
+              { n: 3,  speaker: 'Ella',  text: "My name is Ella. Nice to meet you.", zh: '我的名字是 Ella。很高興認識你。' },
+              { n: 4,  speaker: 'Tommy', text: "Hi! I'm Tommy. It's my first time in Taiwan.", zh: '嗨！我是 Tommy。這是我第一次來台灣。' },
+              { n: 5,  speaker: 'Joe',   text: "Hi, Tommy! I'm from the UK. Where are you from?", zh: '嗨，Tommy！我來自英國。你來自哪裡？' },
+              { n: 6,  speaker: 'Tommy', text: "I'm from Canada.", zh: '我來自加拿大。' },
+              { n: 7,  speaker: 'Amy',   text: "Are you from the USA?", zh: '你來自美國嗎？' },
+              { n: 8,  speaker: 'Ella',  text: "No, I'm not. I'm from France.", zh: '不，我不是。我來自法國。' },
+              { n: 9,  speaker: 'Jello', text: "Look! There's a whale.", zh: '你看！有一隻鯨魚。' },
+              { n: 10, speaker: 'Kevin', text: "That's not a whale. It's a dolphin.", zh: '那不是鯨魚，是海豚。' },
+              { n: 11, speaker: 'Joe',   text: "Wow! There are more dolphins.", zh: '哇！還有更多海豚。' },
+              { n: 12, speaker: 'Boka',  text: "Is that a whale?", zh: '那是鯨魚嗎？' },
+              { n: 13, speaker: 'Amy',   text: "Yes, it is.", zh: '是的，沒錯。' },
+              { n: 14, speaker: 'Boka',  text: "What a big fish!", zh: '好大的魚！' },
+              { n: 15, speaker: 'Amy',   text: "A whale is not a fish. It's a mammal.", zh: '鯨魚不是魚，牠是哺乳動物。' },
+              { n: 16, speaker: 'Amy',   text: "This is amazing!", zh: '這太神奇了！' },
+              { n: 17, speaker: 'Kevin', text: "We're so lucky.", zh: '我們真幸運。' },
+              { n: 18, speaker: 'Joe',   text: "I like whales.", zh: '我喜歡鯨魚。' },
+            ],
+          },
+          {
+            id: 'g6a_u2', grade: '六年級', term: '上學期', unit: 'Unit 2', short: '六上 Unit 2',
+            lines: [
+              { n: 1,  speaker: 'Mom',    text: "Come on, everyone. Dinner is ready.", zh: '大家快來，晚餐準備好了。' },
+              { n: 2,  speaker: 'Kevin',  text: "Are you OK, Joe?", zh: 'Joe，你還好嗎？' },
+              { n: 3,  speaker: 'Joe',    text: "No, I'm not. I don't feel well.", zh: '不，我不好。我覺得不舒服。' },
+              { n: 4,  speaker: 'Jello',  text: "What's wrong?", zh: '怎麼了？' },
+              { n: 5,  speaker: 'Joe',    text: "I have a headache.", zh: '我頭痛。' },
+              { n: 6,  speaker: 'Boka',   text: "You look flushed.", zh: '你看起來臉好紅。' },
+              { n: 7,  speaker: 'Boka',   text: "Does he have a fever?", zh: '他有發燒嗎？' },
+              { n: 8,  speaker: 'Jello',  text: "Yes, he does.", zh: '有，他發燒了。' },
+              { n: 9,  speaker: 'Kevin',  text: "Mom, I think Joe is sick.", zh: '媽媽，我覺得 Joe 生病了。' },
+              { n: 10, speaker: 'Mom',    text: "Let me take you to the doctor now.", zh: '我現在帶你去看醫生。' },
+              { n: 11, speaker: 'Doctor', text: "What's wrong?", zh: '怎麼了？' },
+              { n: 12, speaker: 'Joe',    text: "I have a headache and a fever.", zh: '我頭痛，還發燒。' },
+              { n: 13, speaker: 'Kevin',  text: "What's wrong? Do you have a stomachache?", zh: '怎麼了？你肚子痛嗎？' },
+              { n: 14, speaker: 'Boka',   text: "No, I'm just hungry.", zh: '不是，我只是肚子餓。' },
+            ],
+          },
+          {
+            id: 'g6a_u3', grade: '六年級', term: '上學期', unit: 'Unit 3', short: '六上 Unit 3',
+            lines: [
+              { n: 1,  speaker: 'Kevin', text: "The corn is fresh.", zh: '這玉米很新鮮。' },
+              { n: 2,  speaker: 'Amy',   text: "I like potatoes. I can make some French fries.", zh: '我喜歡馬鈴薯。我可以做一些薯條。' },
+              { n: 3,  speaker: 'Kevin', text: "I can make some sandwiches.", zh: '我可以做一些三明治。' },
+              { n: 4,  speaker: 'Boka',  text: "I can make a pizza.", zh: '我可以做一個披薩。' },
+              { n: 5,  speaker: 'Boka',  text: "I'm done. It smells so good.", zh: '我做好了。聞起來好香。' },
+              { n: 6,  speaker: 'Kevin', text: "The sandwiches are ready.", zh: '三明治做好了。' },
+              { n: 7,  speaker: 'Boka',  text: "What would you like to eat?", zh: '你想吃什麼？' },
+              { n: 8,  speaker: 'Jello', text: "I'd like some pizza, please.", zh: '我想要一些披薩，謝謝。' },
+              { n: 9,  speaker: 'Jello', text: "I'd like a sandwich, please.", zh: '我想要一個三明治，謝謝。' },
+              { n: 10, speaker: 'Kevin', text: "Sure! Here you are.", zh: '當然！給你。' },
+              { n: 11, speaker: 'Amy',   text: "Would you like some French fries?", zh: '你想要一些薯條嗎？' },
+              { n: 12, speaker: 'Jello', text: "No, thank you. My plate is full.", zh: '不用了，謝謝。我的盤子已經滿了。' },
+              { n: 13, speaker: 'Amy',   text: "I'm so hungry.", zh: '我好餓。' },
+              { n: 14, speaker: 'Kevin', text: "Me too. I could eat a horse.", zh: '我也是。我餓到可以吃下一匹馬。' },
+              { n: 15, speaker: 'Boka',  text: "What? A horse?", zh: '什麼？一匹馬？' },
+            ],
+          },
+          {
+            id: 'g6a_u4', grade: '六年級', term: '上學期', unit: 'Unit 4', short: '六上 Unit 4',
+            lines: [
+              { n: 1,  speaker: 'Jello', text: "It's sunny today. Let's go to the park.", zh: '今天天氣很晴朗。我們去公園吧。' },
+              { n: 2,  speaker: 'Boka',  text: "Good idea! We can play basketball.", zh: '好主意！我們可以打籃球。' },
+              { n: 3,  speaker: 'Amy',   text: "Who's calling?", zh: '是誰打來的？' },
+              { n: 4,  speaker: 'Boka',  text: "Morning, Amy. Let's go to the park.", zh: 'Amy，早安。我們去公園吧。' },
+              { n: 5,  id: '5a', speaker: 'Amy', text: "Now? It's Saturday! It's six thirty in the morning.", zh: '現在？今天是星期六耶！現在才早上六點半。' },
+              { n: 5,  id: '5b', speaker: 'Amy', text: "Do you get up at six thirty on Saturdays?", zh: '你星期六都六點半起床嗎？' },
+              { n: 6,  speaker: 'Boka',  text: "No, I get up at six o'clock every day.", zh: '不，我每天都六點起床。' },
+              { n: 7,  speaker: 'Amy',   text: "You're an early bird.", zh: '你真是早起的鳥兒。' },
+              { n: 8,  speaker: 'Boka',  text: "Yes, I am. What time do you get up?", zh: '對，我是。你幾點起床？' },
+              { n: 9,  id: '9a', speaker: 'Amy', text: "I get up at six thirty on weekdays.", zh: '我平日六點半起床。' },
+              { n: 9,  id: '9b', speaker: 'Amy', text: "On weekends, I get up at eight.", zh: '週末的時候，我八點起床。' },
+              { n: 10, speaker: 'Boka',  text: "Oops! Sorry for waking you up.", zh: '哎呀！抱歉把你吵醒了。' },
+              { n: 11, speaker: 'Amy',   text: "It's OK. See you at the park at seven thirty.", zh: '沒關係。七點半公園見。' },
+              { n: 12, speaker: 'Jello', text: "See you then.", zh: '到時候見。' },
+              { n: 13, speaker: 'Jello', text: "Nice shot, Boka!", zh: 'Boka，好球！' },
+              { n: 14, speaker: 'Amy',   text: "You're really good at basketball.", zh: '你真的很會打籃球。' },
+              { n: 15, speaker: 'Jello', text: "Stop, Lucky!", zh: 'Lucky，停下來！' },
+            ],
+          },
+        ];
+
+        const readingLineKey = (line) => line.id || String(line.n);
+
+        // 一課是否「唸完」：每一句都過關，或是已經標記「請老師聽」。
+        // 這是即時從每句的紀錄算出來的，不另外存一個「完成」欄位，
+        // 避免學生連續快速過關時，資料還沒同步回來造成判斷錯誤。
+        const isReadingLessonDone = (lesson, lessonProgress) => {
+          const lines = (lessonProgress && lessonProgress.lines) || {};
+          return lesson.lines.every(l => {
+            const r = lines[readingLineKey(l)];
+            return r && (r.passed || r.teacher);
+          });
+        };
+
+        const READING_CONTRACTIONS = {
+          "i'm": "i am", "you're": "you are", "we're": "we are", "they're": "they are",
+          "he's": "he is", "she's": "she is", "it's": "it is", "that's": "that is",
+          "what's": "what is", "where's": "where is", "who's": "who is", "there's": "there is",
+          "here's": "here is", "how's": "how is", "let's": "let us",
+          "don't": "do not", "doesn't": "does not", "didn't": "did not", "isn't": "is not",
+          "aren't": "are not", "wasn't": "was not", "weren't": "were not", "can't": "can not",
+          "cannot": "can not", "won't": "will not", "haven't": "have not", "hasn't": "has not",
+          "couldn't": "could not", "shouldn't": "should not", "wouldn't": "would not",
+          "i'll": "i will", "you'll": "you will", "we'll": "we will", "i've": "i have", "i'd": "i would",
+        };
+        // 語音辨識偶爾會把撇號吃掉 (I'm → Im)。只收「不會跟其他單字搞混」的，
+        // 像 were/its/well/ill 本身也是單字，就不放進來。
+        const READING_CONTRACTIONS_NO_APOS = {
+          im: 'i am', youre: 'you are', theyre: 'they are', thats: 'that is', whats: 'what is',
+          wheres: 'where is', theres: 'there is', dont: 'do not', doesnt: 'does not', didnt: 'did not',
+          isnt: 'is not', arent: 'are not', wasnt: 'was not', werent: 'were not', cant: 'can not',
+          havent: 'have not', hasnt: 'has not', couldnt: 'could not', shouldnt: 'should not',
+          wouldnt: 'would not', ive: 'i have', youll: 'you will',
+          // 同音：Who's 常被聽成 whose
+          whos: 'who is', whose: 'who is',
+        };
+        // 數字轉英文 (0~99)：語音辨識常常把 six 寫成 6、thirty 寫成 30。
+        const READING_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+          'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+        const READING_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+        const readingNumWords = (num) => {
+          if (num < 20) return READING_ONES[num];
+          return READING_TENS[Math.floor(num / 10)] + (num % 10 ? ' ' + READING_ONES[num % 10] : '');
+        };
+        // 同音字：發音一樣、電腦只是拼成另一個字，不應該算學生唸錯。
+        const READING_HOMOPHONES = {
+          two: 'to', too: 'to', four: 'for', won: 'one', eye: 'i', ate: 'eight',
+          buy: 'by', bye: 'by', know: 'no', hear: 'here', sea: 'see', meat: 'meet',
+          wear: 'where', hour: 'our', their: 'there', write: 'right', son: 'sun',
+          knew: 'new', weak: 'week', tale: 'tail', red: 'read', blew: 'blue', flour: 'flower',
+          okay: 'ok', phew: 'few', mum: 'mom', peal: 'peel',
+        };
+        // 課本裡的人名/寵物名。這些字不計分，因為語音辨識幾乎一定會聽錯名字。
+        // 只有「大寫開頭」才當成名字 (例如 "Stop, Lucky!" 的 Lucky 是狗的名字，
+        // 但 "We're so lucky." 的 lucky 是一般單字，要計分)。
+        const READING_NAMES = new Set(['kevin', 'amy', 'boka', 'jello', 'joe', 'ella', 'tommy', 'lucky']);
+
+        // 把一個字拆成比對用的標準形式 (縮寫展開、數字轉英文、同音字統一)。
+        // 回傳陣列，因為 "I'm" 會變成 ["i", "am"] 兩個字。
+        const readingNormWord = (raw) => {
+          const w = String(raw).toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9']/g, '');
+          if (!w) return [];
+          if (/^\d+$/.test(w)) {
+            const num = parseInt(w, 10);
+            return num < 100 ? readingNumWords(num).split(' ').map(x => READING_HOMOPHONES[x] || x) : [w];
+          }
+          const full = READING_CONTRACTIONS[w] || READING_CONTRACTIONS_NO_APOS[w];
+          const expanded = full ? full.split(' ') : [w];
+          return expanded.map(x => {
+            const y = x.replace(/'/g, '');
+            return READING_HOMOPHONES[y] || y;
+          }).filter(Boolean);
+        };
+
+        // 把電腦聽到的整句話拆成標準形式的字。另外處理兩種常見狀況：
+        // 時間 "6:30" → six thirty、"6:00" → six o'clock；
+        // 縮寫被拆成一個一個字母 ("U K"、"P E") 時，如果拼起來剛好是課文
+        // 裡的字，就把它們併回去。
+        const readingSpokenTokens = (spokenText, targetTokenSet) => {
+          const text = String(spokenText || '').replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h, mm) =>
+            `${h} ${mm === '00' ? "o'clock" : String(parseInt(mm, 10))}`);
+          const raw = text.split(/\s+/).flatMap(readingNormWord);
+          const out = [];
+          for (let k = 0; k < raw.length; k++) {
+            if (raw[k].length === 1) {
+              let e = k;
+              while (e < raw.length && raw[e].length === 1) e++;
+              const joined = raw.slice(k, e).join('');
+              if (e - k >= 2 && targetTokenSet.has(joined)) { out.push(joined); k = e - 1; continue; }
+            }
+            out.push(raw[k]);
+          }
+          return out;
+        };
+
+        // 用「最長共同子序列」把課文跟電腦聽到的內容逐字對齊，
+        // 照順序找出哪些字有被聽到。人名不計分 (語音辨識幾乎都會聽錯名字)。
+        const scoreReadingOnce = (targetText, spokenText) => {
+          const words = targetText.split(/\s+/).filter(Boolean).map(display => {
+            const letters = display.replace(/[^A-Za-z']/g, '').replace(/'s$/, '');
+            const isName = /^[A-Z]/.test(letters) && READING_NAMES.has(letters.toLowerCase());
+            return { display, norm: isName ? [] : readingNormWord(display), isName };
+          });
+          const flat = [];
+          words.forEach((w, wi) => w.norm.forEach(tok => flat.push({ tok, wi })));
+          const spoken = readingSpokenTokens(spokenText, new Set(flat.map(f => f.tok)));
+
+          const n = flat.length, m = spoken.length;
+          const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+          for (let i = n - 1; i >= 0; i--) {
+            for (let j = m - 1; j >= 0; j--) {
+              dp[i][j] = flat[i].tok === spoken[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+          }
+          const hit = new Array(n).fill(false);
+          let i = 0, j = 0;
+          while (i < n && j < m) {
+            if (flat[i].tok === spoken[j]) { hit[i] = true; i++; j++; }
+            else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+            else j++;
+          }
+
+          const result = words.map((w, wi) => {
+            if (w.isName || w.norm.length === 0) return { display: w.display, status: 'name' };
+            const ok = flat.every((f, fi) => f.wi !== wi || hit[fi]);
+            return { display: w.display, status: ok ? 'ok' : 'miss' };
+          });
+          const scored = result.filter(r => r.status !== 'name').length;
+          const matched = result.filter(r => r.status === 'ok').length;
+          const misses = scored - matched;
+          // 容錯：3 個字以下的短句要全對 (同音字已經算對)；4 個字以上可以錯 25%。
+          const allowed = scored <= 3 ? 0 : Math.floor(scored * 0.25);
+          return {
+            words: result,
+            score: scored === 0 ? 100 : Math.round((matched / scored) * 100),
+            passed: misses <= allowed,
+            heard: spokenText,
+          };
+        };
+
+        // 語音辨識會給好幾個「候選答案」，全部算一次，取分數最高的。
+        const scoreReadingBest = (targetText, alternatives) => {
+          let best = null;
+          (alternatives.length ? alternatives : ['']).forEach(alt => {
+            const r = scoreReadingOnce(targetText, alt);
+            if (!best || r.score > best.score) best = r;
+          });
+          return best;
+        };
+
+        const PixelSprite = ({ sprite, size = 40 }) => {
+          const cols = sprite.rows[0].length;
+          return (
+            <div style={{ width: size, height: size, background: sprite.bg, borderRadius: '30%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ display: 'grid', width: '78%', aspectRatio: `${cols} / ${sprite.rows.length}`, gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+                {sprite.rows.join('').split('').map((ch, i) => (
+                  <div key={i} style={{ background: ch === '.' ? 'transparent' : sprite.palette[ch] }} />
+                ))}
+              </div>
+            </div>
+          );
+        };
+
+        const READING_ERROR_MSG = {
+          network: '📡 網路不穩，語音辨識連不上，等一下再試試看',
+          'not-allowed': '🎤 麥克風沒有開啟權限，請老師幫忙開啟',
+          'service-not-allowed': '🎤 麥克風沒有開啟權限，請老師幫忙開啟',
+          'audio-capture': '🎤 找不到麥克風，請確認有接上耳麥',
+        };
+
+        const ReadingPlayer = ({ lesson, lessonProgress, onLineResult, onBack, speak }) => {
+          const [activeKey, setActiveKey] = useState(null);
+          const [feedback, setFeedback] = useState({});
+          const [fails, setFails] = useState({});
+          const [showZh, setShowZh] = useState(true);
+          const recognitionRef = useRef(null);
+          const timeoutRef = useRef(null);
+
+          useEffect(() => () => {
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            if (recognitionRef.current) { try { recognitionRef.current.abort(); } catch (e) {} }
+          }, []);
+
+          const saved = (lessonProgress && lessonProgress.lines) || {};
+          const doneCount = lesson.lines.filter(l => {
+            const r = saved[readingLineKey(l)];
+            return r && (r.passed || r.teacher);
+          }).length;
+          const allDone = doneCount === lesson.lines.length;
+          const stamped = !!(lessonProgress && lessonProgress.stamped);
+          // 整課總分：每句取「最好的那一次」，再平均。請老師聽的句子不算進去。
+          const passedBests = lesson.lines.map(l => saved[readingLineKey(l)]).filter(r => r && r.passed).map(r => r.best || 0);
+          const teacherCount = lesson.lines.filter(l => { const r = saved[readingLineKey(l)]; return r && r.teacher && !r.passed; }).length;
+          const totalScore = passedBests.length ? Math.round(passedBests.reduce((a, b) => a + b, 0) / passedBests.length) : null;
+
+          const handleResult = (line, result) => {
+            const key = readingLineKey(line);
+            const prev = saved[key] || {};
+            setFeedback(f => ({ ...f, [key]: { status: result.passed ? 'pass' : 'fail', ...result } }));
+            if (result.passed) {
+              if (!prev.passed || result.score > (prev.best || 0)) {
+                onLineResult(lesson.id, key, { best: Math.max(prev.best || 0, result.score), passed: true, teacher: false });
+              }
+            } else {
+              setFails(f => ({ ...f, [key]: (f[key] || 0) + 1 }));
+            }
+          };
+
+          const startListening = (line) => {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) { alert('這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge'); return; }
+            if (activeKey) return;
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            const key = readingLineKey(line);
+            const rec = new SR();
+            rec.lang = 'en-US';
+            rec.continuous = false;
+            rec.interimResults = false;
+            rec.maxAlternatives = 5;
+            recognitionRef.current = rec;
+            let handled = false;
+            const finish = () => {
+              if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null; }
+              setActiveKey(null);
+            };
+            rec.onresult = (event) => {
+              handled = true;
+              finish();
+              const res = event.results[0];
+              const alts = [];
+              for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
+              handleResult(line, scoreReadingBest(line.text, alts));
+            };
+            rec.onerror = (event) => {
+              handled = true;
+              finish();
+              setFeedback(f => ({ ...f, [key]: { status: 'error', error: event.error } }));
+            };
+            rec.onend = () => {
+              finish();
+              if (!handled) setFeedback(f => ({ ...f, [key]: { status: 'error', error: 'no-speech' } }));
+            };
+            setActiveKey(key);
+            setFeedback(f => ({ ...f, [key]: { status: 'listening' } }));
+            try { rec.start(); } catch (e) { finish(); return; }
+            // 句子越長給越多時間，最多 15 秒
+            const wordCount = line.text.split(/\s+/).length;
+            timeoutRef.current = setTimeout(() => { try { rec.stop(); } catch (e) {} }, Math.min(15000, 4000 + wordCount * 800));
+          };
+
+          const flagForTeacher = (line) => {
+            const key = readingLineKey(line);
+            const prev = saved[key] || {};
+            onLineResult(lesson.id, key, { best: prev.best || 0, passed: false, teacher: true });
+          };
+
+          return (
+            <div className="min-h-screen bg-sky-50 font-sans pb-20">
+              <Header title={`課文朗讀 ${lesson.short}`} subtitle={`已完成 ${doneCount} / ${lesson.lines.length} 句`} onBack={onBack} />
+              <div className="p-4 max-w-2xl mx-auto">
+                <div className="bg-white/70 rounded-xl p-3 mb-4 text-xs text-gray-500 leading-relaxed">
+                  先按 🔊 聽一次，再按 🎤 跟著唸，整課都唸完會給你總分。
+                  <span className="text-red-500 font-bold">紅色的字</span>代表電腦沒聽清楚，點一下可以聽正確發音。
+                  <div className="mt-2">
+                    <button onClick={() => setShowZh(v => !v)} className="px-3 py-1 bg-white rounded-full font-bold text-sky-600 shadow-sm hover:bg-sky-100">
+                      {showZh ? '隱藏中文翻譯' : '顯示中文翻譯'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {lesson.lines.map(line => {
+                    const key = readingLineKey(line);
+                    const cast = READING_CAST[line.speaker] || READING_CAST.Kevin;
+                    const rec = saved[key];
+                    const fb = feedback[key];
+                    const isDone = rec && rec.passed;
+                    const isListening = activeKey === key;
+                    const failCount = fails[key] || 0;
+                    return (
+                      <div key={key} className="flex items-start gap-2">
+                        <div className="flex flex-col items-center w-12 shrink-0">
+                          <PixelSprite sprite={cast} size={44} />
+                          <span className="text-[10px] font-bold text-gray-500 mt-0.5">{cast.name}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={`inline-block max-w-full rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm border-2 ${isDone ? 'border-green-300 bg-green-50' : rec && rec.teacher ? 'border-amber-300 bg-amber-50' : 'border-transparent bg-white'}`}>
+                            <div className="text-xs font-bold text-sky-400 mb-1 flex items-center gap-2">
+                              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full border-2 border-sky-400 text-[10px] leading-none">{line.id || line.n}</span>
+                              {isDone && <span className="text-green-600">✓ 過關</span>}
+                              {rec && rec.teacher && !isDone && <span className="text-amber-600">👩‍🏫 已請老師聽</span>}
+                            </div>
+                            <div className="text-lg font-bold text-gray-800 leading-snug">
+                              {fb && fb.words ? fb.words.map((w, i) => (
+                                <React.Fragment key={i}>
+                                  {w.status === 'miss' ? (
+                                    <button
+                                      onClick={() => speak(w.display.replace(/[^A-Za-z0-9' ]/g, ''))}
+                                      className="text-red-500 underline decoration-wavy decoration-red-300 underline-offset-4"
+                                      title="點一下聽正確發音"
+                                    >{w.display}</button>
+                                  ) : (
+                                    <span className={w.status === 'ok' ? 'text-green-600' : 'text-gray-400'}>{w.display}</span>
+                                  )}
+                                  {i < fb.words.length - 1 ? ' ' : ''}
+                                </React.Fragment>
+                              )) : line.text}
+                            </div>
+                            {showZh && line.zh && <div className="text-sm text-gray-400 mt-1">{line.zh}</div>}
+                          </div>
+
+                          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                            <button onClick={() => speak(line.text)} className="px-3 py-1.5 bg-white text-sky-600 rounded-full text-xs font-bold shadow-sm hover:bg-sky-100">
+                              🔊 聽一次
+                            </button>
+                            <button
+                              onClick={() => startListening(line)}
+                              disabled={!!activeKey && !isListening}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold shadow-sm disabled:opacity-40 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-sky-500 text-white hover:bg-sky-600'}`}
+                            >
+                              {isListening ? '🎤 聆聽中...' : isDone ? '🎤 再唸一次' : '🎤 唸唸看'}
+                            </button>
+                            {failCount >= 3 && !isDone && !(rec && rec.teacher) && (
+                              <button onClick={() => flagForTeacher(line)} className="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-full text-xs font-bold hover:bg-amber-200">
+                                👩‍🏫 請老師聽，先跳過
+                              </button>
+                            )}
+                          </div>
+
+                          {fb && fb.status === 'pass' && (
+                            <p className="text-sm mt-1.5 font-bold text-green-600">
+                              🎉 過關！{fb.words.some(w => w.status === 'miss') ? '紅色的字可以點一下聽發音，再加強看看' : '每個字都唸得很清楚！'}
+                            </p>
+                          )}
+                          {fb && fb.status === 'fail' && (
+                            <div className="text-sm mt-1.5">
+                              <p className="font-bold text-red-500">再試一次！紅色的字電腦沒聽清楚，點一下可以聽正確發音。</p>
+                              <p className="text-xs text-gray-400 mt-0.5">電腦聽到：「{fb.heard || '（沒有聽到內容）'}」</p>
+                              {failCount >= 3 && <p className="text-xs text-amber-600 mt-0.5">試了好幾次還是不行？可能是麥克風或網路的問題，可以按「請老師聽」，唸給老師聽也算。</p>}
+                            </div>
+                          )}
+                          {fb && fb.status === 'error' && (
+                            <p className="text-sm mt-1.5 font-bold text-orange-500">
+                              {READING_ERROR_MSG[fb.error] || '👂 沒有聽到聲音，請靠近麥克風、大聲一點再唸一次'}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {allDone && (
+                  <div className="mt-8 rounded-2xl p-5 text-center bg-white shadow">
+                    <div className="text-sm text-gray-400 font-bold">整課分數</div>
+                    <div className="text-5xl font-black text-emerald-500 my-1">{totalScore !== null ? totalScore : '--'}<span className="text-xl ml-1">分</span></div>
+                    <div className="text-sm font-bold text-gray-600">
+                      {totalScore === null ? '' : totalScore >= 90 ? '🌟 太厲害了，唸得非常清楚！' : totalScore >= 75 ? '👍 很不錯！紅色的字可以再多練幾次' : '💪 完成了！多聽幾次示範、再挑戰更高分'}
+                    </div>
+                    {teacherCount > 0 && <div className="text-xs text-amber-600 mt-1">（有 {teacherCount} 句請老師聽，沒有算進分數）</div>}
+                    <div className="text-xs text-gray-400 mt-1">想要更高分？已經過關的句子可以再唸一次，會保留最好的成績</div>
+                    <div className={`mt-4 rounded-xl p-3 font-bold ${stamped ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
+                      {stamped
+                        ? '🏅 老師已經蓋章了！'
+                        : `請老師幫你蓋章，蓋章後可以得到 ${READING_STAMP_POINTS} 點和 ${READING_STAMP_POINTS} 枚金幣`}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onExit }) => {
           const [mode, setMode] = useState('menu');
+
+          // 課文朗讀：目前正在唸哪一課
+          const [readingLessonId, setReadingLessonId] = useState(null);
 
           // 衣櫥商店：shopCategory 是目前選的分類頁籤 (背心/帽子/配件/背景/外框)，
           // tryOn 是「試穿中、還沒花錢」的暫時狀態，每次打開商店都重設成目前
@@ -2710,6 +3464,19 @@
                     })}
                     </div>
 
+                    <h2 className="text-xl font-bold text-emerald-800 mb-4 flex items-center gap-2"><Icons.Mic /> 課文朗讀 (Reading Aloud)</h2>
+                    <button
+                      onClick={() => setMode('reading_list')}
+                      className="w-full mb-10 bg-gradient-to-r from-emerald-400 to-teal-500 p-5 rounded-2xl shadow-lg border-b-4 border-teal-700 hover:translate-y-[-2px] transition-all flex items-center gap-4 text-white"
+                    >
+                      <span className="text-4xl">📖</span>
+                      <div className="text-left flex-1">
+                        <div className="font-bold text-xl">課文朗讀</div>
+                        <div className="text-emerald-50 text-sm">跟著課本對話一句一句唸，看看自己唸得幾分</div>
+                      </div>
+                      <Icons.ArrowLeft className="rotate-180" size={24} />
+                    </button>
+
                     <h2 className="text-xl font-bold text-orange-800 mb-4 flex items-center gap-2"><Icons.Zap /> 綜合挑戰 (Challenge)</h2>
                     <button
                         onClick={() => setMode('challenge_select')}
@@ -2727,6 +3494,74 @@
           // 衣櫥商店：用金幣買帽子/配件/背心顏色/背景/外框，買了直接自動穿上。
           // tryOn 只是「試穿」用的暫時狀態，不會花到任何金幣，真的按下購買/
           // 穿上按鈕才會真正寫進 Firestore。
+          // 課文朗讀：課文清單 (依年級/學期分組)
+          if (mode === 'reading_list') {
+            const groups = [];
+            READING_LESSONS.forEach(l => {
+              const label = `${l.grade}${l.term}`;
+              let g = groups.find(x => x.label === label);
+              if (!g) { g = { label, lessons: [] }; groups.push(g); }
+              g.lessons.push(l);
+            });
+            const rp = readingProgress || {};
+            return (
+              <div className="min-h-screen bg-sky-50 font-sans pb-20">
+                <Header title="課文朗讀" subtitle="選一課開始練習" onBack={() => setMode('menu')} />
+                <div className="p-6 max-w-2xl mx-auto space-y-6">
+                  {groups.map(g => (
+                    <div key={g.label}>
+                      <h3 className="font-bold text-gray-600 mb-2">{g.label}</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {g.lessons.map(l => {
+                          const lp = rp[l.id] || {};
+                          const lines = lp.lines || {};
+                          const done = l.lines.filter(x => { const r = lines[readingLineKey(x)]; return r && (r.passed || r.teacher); }).length;
+                          const status = lp.stamped ? '🏅 已蓋章'
+                            : isReadingLessonDone(l, lp) ? '⏳ 唸完了，等老師蓋章'
+                            : done > 0 ? `進行中 ${done}/${l.lines.length}`
+                            : '尚未開始';
+                          return (
+                            <button
+                              key={l.id}
+                              onClick={() => { setReadingLessonId(l.id); setMode('reading_play'); }}
+                              className="bg-white p-4 rounded-2xl shadow border-b-4 border-emerald-200 hover:border-emerald-300 hover:translate-y-[-2px] transition-all text-left"
+                            >
+                              <div className="font-bold text-lg text-gray-700">{l.unit}</div>
+                              <div className="text-xs text-gray-400 mb-2">{l.lines.length} 句對話</div>
+                              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">{status}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+
+          if (mode === 'reading_play') {
+            const lesson = READING_LESSONS.find(l => l.id === readingLessonId);
+            if (!lesson) {
+              return (
+                <div className="min-h-screen bg-sky-50 font-sans">
+                  <Header title="課文朗讀" onBack={() => setMode('reading_list')} />
+                  <p className="text-center text-gray-400 py-10">找不到這一課，請回上一頁重新選擇</p>
+                </div>
+              );
+            }
+            return (
+              <ReadingPlayer
+                key={lesson.id}
+                lesson={lesson}
+                lessonProgress={(readingProgress || {})[lesson.id]}
+                onLineResult={(lessonId, key, record) => onReadingLine && onReadingLine(lessonId, key, record)}
+                onBack={() => setMode('reading_list')}
+                speak={speak}
+              />
+            );
+          }
+
           if (mode === 'shop') {
             const activeCategory = SHOP_CATEGORIES.find(c => c.key === shopCategory);
             const selectedId = tryOn[shopCategory];
@@ -4035,7 +4870,7 @@
         };
 
         // --- 老師後台：班級管理 + 學生名冊 + 進度儀表板 + 加點 ---
-        const TeacherDashboard = ({ teacherName, classesList, onAddClass, onAddStudent, onStampTask, onAwardPoints, onResetPassword, onOverrideSpeak, onAddCustomWord, onMoveStudent, onExit }) => {
+        const TeacherDashboard = ({ teacherName, classesList, onAddClass, onAddStudent, onStampTask, onAwardPoints, onResetPassword, onOverrideSpeak, onAddCustomWord, onMoveStudent, onStampReading, onExit }) => {
           const [selectedClass, setSelectedClass] = useState(classesList[0] || '');
           const [students, setStudents] = useState([]);
           const [pointsMap, setPointsMap] = useState({});
@@ -4147,6 +4982,20 @@
               setPointsMap(prev => ({ ...prev, [student.id]: (prev[student.id] || 0) + TASK_STAMP_POINTS }));
             } catch (err) {
               console.error('[nypspassport] 蓋章失敗:', err);
+              alert('蓋章失敗，請檢查網路連線或稍後再試，如果一直失敗請確認 Firestore 安全規則是否已發布。');
+            } finally {
+              setStampingKey(null);
+            }
+          };
+
+          const handleStampReading = async (student, lesson) => {
+            const key = `${student.id}__reading__${lesson.id}`;
+            setStampingKey(key);
+            try {
+              await onStampReading(student.id, lesson.id, lesson.short, teacherName);
+              setPointsMap(prev => ({ ...prev, [student.id]: (prev[student.id] || 0) + READING_STAMP_POINTS }));
+            } catch (err) {
+              console.error('[nypspassport] 課文朗讀蓋章失敗:', err);
               alert('蓋章失敗，請檢查網路連線或稍後再試，如果一直失敗請確認 Firestore 安全規則是否已發布。');
             } finally {
               setStampingKey(null);
@@ -4445,6 +5294,9 @@
                           // 已經蓋章的任務不會再算「進行中」，避免舊資料(六關上路前只有四關記錄)
                           // 蓋過章之後同時出現在兩邊。
                           const inProgressTasks = topicKeys.filter(tk => !isTaskComplete(progress[tk]) && !progress[tk].stamped);
+                          const rp = s.readingProgress || {};
+                          const pendingReading = READING_LESSONS.filter(l => isReadingLessonDone(l, rp[l.id]) && !(rp[l.id] || {}).stamped);
+                          const stampedReading = READING_LESSONS.filter(l => (rp[l.id] || {}).stamped);
 
                           return (
                             <div key={s.id} className="border border-gray-100 rounded-xl p-3">
@@ -4498,6 +5350,49 @@
                                       </div>
                                     );
                                   })}
+                                </div>
+                              )}
+
+                              {pendingReading.length > 0 && (
+                                <div className="mb-2 space-y-1.5">
+                                  {pendingReading.map(l => {
+                                    const lines = (rp[l.id] || {}).lines || {};
+                                    const teacherLines = l.lines.filter(x => { const r = lines[readingLineKey(x)]; return r && r.teacher && !r.passed; });
+                                    const scores = l.lines.map(x => (lines[readingLineKey(x)] || {})).filter(r => r.passed).map(r => r.best || 0);
+                                    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+                                    const key = `${s.id}__reading__${l.id}`;
+                                    return (
+                                      <div key={l.id} className="flex items-center justify-between flex-wrap gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                                        <div className="text-sm">
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-lg">📖</span>
+                                            <span className="font-bold text-emerald-800">課文朗讀 {l.short}</span>
+                                            <span className="text-emerald-600 text-xs">整課唸完了{avg !== null ? `，平均 ${avg} 分` : ''}</span>
+                                          </div>
+                                          {teacherLines.length > 0 && (
+                                            <div className="text-xs text-amber-700 mt-1">
+                                              ⚠️ 第 {teacherLines.map(x => x.id || x.n).join('、')} 句電腦一直判不過，學生按了「請老師聽」，蓋章前可以請他唸給你聽
+                                            </div>
+                                          )}
+                                        </div>
+                                        <button
+                                          disabled={stampingKey === key}
+                                          onClick={() => handleStampReading(s, l)}
+                                          className="px-3 py-1.5 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white rounded-full text-xs font-bold flex items-center gap-1 shadow"
+                                        >
+                                          🖋️ 蓋章 +{READING_STAMP_POINTS}
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {stampedReading.length > 0 && (
+                                <div className="flex flex-wrap gap-2 mb-2">
+                                  {stampedReading.map(l => (
+                                    <div key={l.id} className="text-[11px] bg-emerald-50 text-emerald-700 rounded-lg px-2 py-1 font-bold">📖 {l.short}</div>
+                                  ))}
                                 </div>
                               )}
 
@@ -4961,6 +5856,44 @@
             } catch (err) { logWriteError('equipped (更換穿戴)', err); }
           };
 
+          // 課文朗讀：記錄某一句的結果 (最佳分數 / 是否過關 / 是否請老師聽)。
+          const onReadingLine = async (lessonId, lineKey, record) => {
+            if (!studentProfile) return;
+            const studentRef = db.collection('students').doc(studentProfile.id);
+            try {
+              await studentRef.set({
+                readingProgress: {
+                  [lessonId]: {
+                    lines: { [lineKey]: { ...record, updatedAt: firebase.firestore.FieldValue.serverTimestamp() } },
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                  }
+                }
+              }, { merge: true });
+            } catch (err) { logWriteError('readingProgress (課文朗讀)', err); }
+          };
+
+          // 老師幫「課文朗讀」蓋章：跟任務蓋章一樣，給點數 + 同步金幣/排行榜點數。
+          const teacherStampReading = async (studentId, lessonId, label, teacherName) => {
+            const studentRef = db.collection('students').doc(studentId);
+            await studentRef.set({
+              readingProgress: {
+                [lessonId]: {
+                  stamped: true,
+                  stampedBy: teacherName,
+                  stampedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                }
+              },
+              coins: firebase.firestore.FieldValue.increment(READING_STAMP_POINTS),
+              pointsTotal: firebase.firestore.FieldValue.increment(READING_STAMP_POINTS),
+            }, { merge: true });
+            await studentRef.collection('pointLogs').add({
+              delta: READING_STAMP_POINTS,
+              reason: `📖 課文朗讀：${label}`,
+              source: 'teacher', by: teacherName, readingId: lessonId,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+          };
+
           const teacherAddClass = (name) => {
             db.collection('config').doc('classes').set({
               names: firebase.firestore.FieldValue.arrayUnion(name)
@@ -5083,6 +6016,14 @@
               progress: student.progress || {},
               mistakes: student.mistakes || {},
               badges: student.badges || [],
+              // 衣櫥商店/排行榜/課文朗讀的資料也要一起搬，不然重置密碼後
+              // 學生的金幣、買過的衣服、朗讀進度會全部歸零。
+              coins: student.coins || 0,
+              pointsTotal: student.pointsTotal || 0,
+              wardrobe: student.wardrobe || [],
+              equipped: student.equipped || DEFAULT_EQUIPPED,
+              readingProgress: student.readingProgress || {},
+              ...(student.coinsBackfilledAt ? { coinsBackfilledAt: student.coinsBackfilledAt } : {}),
               createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             });
 
@@ -5157,6 +6098,13 @@
                 progress: { ...(targetData.progress || {}), ...(student.progress || {}) },
                 mistakes: { ...(targetData.mistakes || {}), ...(student.mistakes || {}) },
                 badges: Array.from(new Set([...(targetData.badges || []), ...(student.badges || [])])),
+                // 金幣/排行榜點數相加 (點數紀錄也會一起搬過來)，衣櫥合併，
+                // 穿戴以搬過來的學生為主，課文朗讀進度合併。
+                coins: (targetData.coins || 0) + (student.coins || 0),
+                pointsTotal: (targetData.pointsTotal || 0) + (student.pointsTotal || 0),
+                wardrobe: Array.from(new Set([...(targetData.wardrobe || []), ...(student.wardrobe || [])])),
+                equipped: student.equipped || targetData.equipped || DEFAULT_EQUIPPED,
+                readingProgress: { ...(targetData.readingProgress || {}), ...(student.readingProgress || {}) },
               }, { merge: true });
 
               const oldLogsSnap = await db.collection('students').doc(student.id).collection('pointLogs').get();
@@ -5208,6 +6156,7 @@
                 onOverrideSpeak={teacherOverrideSpeak}
                 onAddCustomWord={teacherAddCustomWord}
                 onMoveStudent={teacherMoveStudent}
+                onStampReading={teacherStampReading}
                 onExit={logout}
               />
             );
@@ -5235,6 +6184,8 @@
                 onTopicStart={onTopicStart}
                 onBuyItem={onBuyItem}
                 onEquipItem={onEquipItem}
+                readingProgress={studentProfile.readingProgress || {}}
+                onReadingLine={onReadingLine}
                 onExit={logout}
               />
             );
