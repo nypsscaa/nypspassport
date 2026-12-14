@@ -123,6 +123,8 @@
         }
         .avatar-frame.frame-laurel::before { left: 2%; transform: rotate(-25deg); }
         .avatar-frame.frame-laurel::after { right: 2%; transform: rotate(25deg) scaleX(-1); }
+        .avatar-frame.frame-prison { background: repeating-linear-gradient(90deg,#1f2937 0 10%,#9ca3af 10% 16%); box-shadow: 0 4px 14px rgba(31,41,55,0.4); }
+        .avatar-frame.frame-neon { background: linear-gradient(135deg,#22d3ee,#a855f7,#ec4899); box-shadow: 0 0 14px rgba(168,85,247,0.75), 0 0 4px rgba(34,211,238,0.9); }
         .avatar-bg { width: 100%; height: 100%; border-radius: 18%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .avatar-frame.frame-none .avatar-bg { border-radius: 22%; }
         .avatar-pixel-grid { display: grid; width: 84%; aspect-ratio: 22 / 28; }
@@ -325,7 +327,9 @@
           k: '#f59e0b', L: '#ffffff', F: '#3c82c8', g: 'rgba(0,0,0,0.22)',
         };
 
-        // 背心顏色：red 是預設、免費；其他顏色要用金幣買。
+        // 衣服 (畫在小鳥肚子上的背心區域，第 14~17 列)：red 是預設、免費。
+        // 單色的用 color；有花紋的 (條紋囚服、西裝…) 用 paint(x, y) 決定每一格
+        // 的顏色，swatch 是商店清單上顯示的小色塊。
         const SHIRTS = [
           { id: 'red',    name: '珊瑚紅背心', desc: '經典配色，百看不膩', price: 0, color: '#ef4444' },
           { id: 'green',  name: '抹茶綠背心', desc: '清爽自然系', price: 15, color: '#22c55e' },
@@ -334,6 +338,25 @@
           { id: 'white',  name: '純白背心', desc: '乾淨俐落的簡約風', price: 15, color: '#f1f5f9' },
           { id: 'teal',   name: '海洋藍綠背心', desc: '像鳥嶼周圍的海水顏色', price: 18, color: '#14b8a6' },
           { id: 'pink',   name: '粉紅背心', desc: '甜美又可愛', price: 18, color: '#f472b6' },
+          { id: 'prison', name: '黑白條紋囚服', desc: '越獄大逃亡！今天的英文單字也逃不出你的手掌心', price: 20,
+            color: '#1e293b', swatch: 'repeating-linear-gradient(180deg,#1e293b 0 25%,#f1f5f9 25% 50%)',
+            paint: (x, y) => (y % 2 === 0 ? '#1e293b' : '#f1f5f9') },
+          { id: 'jumpsuit', name: '橘色囚服', desc: '亮橘色超顯眼，想躲也躲不掉', price: 20, color: '#f97316' },
+          { id: 'hoodie', name: '灰色帽T', desc: '下課最舒服的穿搭', price: 25,
+            color: '#9ca3af', swatch: 'linear-gradient(180deg,#9ca3af 55%,#6b7280 55%)',
+            paint: (x, y) => (y >= 16 && x >= 8 && x <= 13 ? '#6b7280' : '#9ca3af') },
+          { id: 'jersey', name: '籃球球衣', desc: '穿上去投籃命中率好像變高了', price: 30,
+            color: '#dc2626', swatch: 'linear-gradient(90deg,#fff 15%,#dc2626 15% 85%,#fff 85%)',
+            paint: (x, y) => (x === 6 || x === 15 || (y === 14 && (x === 7 || x === 14)) ? '#ffffff' : '#dc2626') },
+          { id: 'leather', name: '酷炫皮衣', desc: '拉鍊一拉，帥氣值直接滿格', price: 35,
+            color: '#27272a', swatch: 'linear-gradient(90deg,#27272a 45%,#cbd5e1 45% 55%,#27272a 55%)',
+            paint: (x, y) => (x === 10 ? '#cbd5e1' : '#27272a') },
+          { id: 'tux', name: '紳士西裝領結', desc: '頒獎典禮指定穿搭，上台領獎就靠它', price: 40,
+            color: '#111827', swatch: 'linear-gradient(90deg,#111827 35%,#f8fafc 35% 65%,#111827 65%)',
+            paint: (x, y) => (y === 14 && x >= 9 && x <= 12 ? '#dc2626' : (x === 10 || x === 11) ? '#f8fafc' : '#111827') },
+          { id: 'hero', name: '超級英雄裝', desc: '胸前的徽章會發光（在你心裡）', price: 40,
+            color: '#2563eb', swatch: 'radial-gradient(circle,#facc15 30%,#2563eb 32%)',
+            paint: (x, y) => ((y === 15 && x >= 9 && x <= 12) || (y === 16 && (x === 10 || x === 11)) ? '#facc15' : '#2563eb') },
         ];
 
         const EMPTY_OVERLAY = new Array(AVATAR_ROWS).fill('.'.repeat(AVATAR_COLS));
@@ -640,11 +663,43 @@
             "......................",
             "......................",
           ] },
+          { id: "prison", name: "條紋囚犯帽", desc: "黑白條紋超經典，跟條紋囚服是一套的", price: 25, palette: {"k": "#1e293b", "w": "#f1f5f9"}, rows: [
+            ".......kkkkkkkk.......",
+            "......wwwwwwwwww......",
+            ".....kkkkkkkkkkkk.....",
+            ".....wwwwwwwwwwww.....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
         ];
 
+        // 配件分成四個位置，每個位置可以各穿一件，不同位置可以一起搭配：
+        // face 臉部、neck 脖子、back 背後、hand 手上。同一個位置的東西 (例如
+        // 披風和羽翼) 畫的地方一樣，疊在一起會糊成一團，所以一次只能穿一件。
         const ACCESSORIES = [
-          { id: "none", name: "不配戴配件", desc: "", price: 0, rows: EMPTY_OVERLAY },
-          { id: "glasses", name: "校園型男墨鏡", desc: "戴上去全班都會多看你一眼", price: 20, palette: {"o":"#2d2321","k":"#1e293b"}, rows: [
+          { id: "glasses", slot: "face", name: "校園型男墨鏡", desc: "戴上去全班都會多看你一眼", price: 20, palette: {"o":"#2d2321","k":"#1e293b"}, rows: [
             "......................","......................","......................",
             "......................","......................","......................",
             ".....okkkkkkkkkko.....",".....okkkkkkkkkko.....","......................",
@@ -656,7 +711,7 @@
             "......................","......................","......................",
             "......................",
           ] },
-          { id: "scarf", name: "彩虹圍巾", desc: "脖子暖暖的，走路也有自己的風格", price: 20, palette: {"o":"#2d2321","s":"#fb7185"}, rows: [
+          { id: "scarf", slot: "neck", name: "彩虹圍巾", desc: "脖子暖暖的，走路也有自己的風格", price: 20, palette: {"o":"#2d2321","s":"#fb7185"}, rows: [
             "......................","......................","......................",
             "......................","......................","......................",
             "......................","......................","......................",
@@ -668,19 +723,37 @@
             "......................","......................","......................",
             "......................",
           ] },
-          { id: "treasure", name: "單字寶藏箱", desc: "裝滿了闖關賺來的單字，叮叮噹噹超有成就感", price: 35, palette: {"o":"#2d2321","d":"#92400e","y":"#facc15"}, rows: [
-            "......................","......................","......................",
-            "......................","......................","......................",
-            "......................","......................","......................",
-            "......................","......................","......................",
-            "......................",".oddo............oddo.",".oddo............oddo.",
-            ".yyyy............yyyy.",".dddd............dddd.",".oddo............oddo.",
-            "......................","......................","......................",
-            "......................","......................","......................",
-            "......................","......................","......................",
+          { id: "treasure", slot: "hand", name: "單字寶藏箱", desc: "裝滿了闖關賺來的單字，叮叮噹噹超有成就感", price: 35, palette: {"o":"#2d2321","d":"#92400e","y":"#facc15"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "..................oddo",
+            "..................oddo",
+            "..................yyyy",
+            "..................dddd",
+            "..................oddo",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
             "......................",
           ] },
-          { id: "cape", name: "勇氣披風", desc: "繫上去，站在講台報告也不怕", price: 45, palette: {"r":"#dc2626","o":"#7c1414"}, rows: [
+          { id: "cape", slot: "back", name: "勇氣披風", desc: "繫上去，站在講台報告也不怕", price: 45, palette: {"r":"#dc2626","o":"#7c1414"}, rows: [
             "......................","......................","......................",
             "......................","......................","......................",
             "......................","......................","......................",
@@ -692,7 +765,7 @@
             "......................","......................","......................",
             "......................",
           ] },
-          { id: "jetpack", name: "可以變身的噴射背包", desc: "別人看到的是背包，你知道那其實是火箭（大概）", price: 60, palette: {"o":"#2d2321","t":"#b4bec5","r":"#dc2626","u":"#ffaa28","v":"#ffdc5a"}, rows: [
+          { id: "jetpack", slot: "back", name: "可以變身的噴射背包", desc: "別人看到的是背包，你知道那其實是火箭（大概）", price: 60, palette: {"o":"#2d2321","t":"#b4bec5","r":"#dc2626","u":"#ffaa28","v":"#ffdc5a"}, rows: [
             "......................","......................","......................",
             "......................","......................","......................",
             "......................","......................","......................",
@@ -704,7 +777,7 @@
             "......................","......................","......................",
             "......................",
           ] },
-          { id: "wings", name: "鳥嶼守護羽翼", desc: "傳說中鳥嶼限定的夢幻羽翼，走路都有風", price: 75, palette: {"f":"#fde68a","o":"#ca8a04"}, rows: [
+          { id: "wings", slot: "back", name: "鳥嶼守護羽翼", desc: "傳說中鳥嶼限定的夢幻羽翼，走路都有風", price: 75, palette: {"f":"#fde68a","o":"#ca8a04"}, rows: [
             "......................","......................","......................",
             "......................","......................","......................",
             "......................","......................","......................",
@@ -714,6 +787,216 @@
             "of..................fo","......................","......................",
             "......................","......................","......................",
             "......................","......................","......................",
+            "......................",
+          ] },
+          { id: "chain", slot: "neck", name: "閃亮金項鍊", desc: "走路會發出叮叮噹噹的聲音（想像一下）", price: 35, palette: {"y": "#eab308", "m": "#facc15"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......y........y......",
+            ".......y......y.......",
+            "........yy..yy........",
+            ".........mmmm.........",
+            "..........mm..........",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "cuffs", slot: "hand", name: "銀色手銬", desc: "被單字抓住了！要唸對才能解開（才怪）", price: 30, palette: {"g": "#9ca3af", "d": "#4b5563"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "..ggg............ggg..",
+            "..g.g............g.g..",
+            "..gggd..........dggg..",
+            ".....gdgdgdgdgdgd.....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "wand", slot: "hand", name: "星星魔法杖", desc: "揮一揮，單字自動背起來（大概）", price: 40, palette: {"b": "#92400e", "y": "#facc15", "p": "#f472b6"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            ".....................p",
+            "..................p...",
+            "....................y.",
+            "...................yyy",
+            "....................y.",
+            "...................y.y",
+            "....................b.",
+            "....................bp",
+            "....................b.",
+            "....................b.",
+            "....................b.",
+            "....................b.",
+            "....................b.",
+            "....................b.",
+            "....................b.",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "watergun", slot: "hand", name: "超級大水槍", desc: "夏天打水仗必勝武器，全身濕透也不怕", price: 45, palette: {"b": "#38bdf8", "o": "#fb923c", "y": "#fde047", "w": "#7dd3fc"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "....................w.",
+            ".....................w",
+            ".................bbb.w",
+            ".................bbb..",
+            "...............ooooooy",
+            "...............ooooooy",
+            ".................oo...",
+            ".................oo...",
+            ".................oo...",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "shield", slot: "hand", name: "騎士盾牌", desc: "擋住所有拼錯的單字攻擊", price: 50, palette: {"s": "#cbd5e1", "b": "#2563eb", "y": "#facc15"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "................ssssss",
+            "................sbbbbs",
+            "................sbyybs",
+            "................sbyybs",
+            "................sbbbbs",
+            ".................sbbs.",
+            "..................ss..",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "bokken", slot: "hand", name: "忍者木劍", desc: "修練中的英語忍者必備", price: 50, palette: {"t": "#fcd34d", "w": "#d97706", "k": "#1f2937", "r": "#b91c1c"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "....................t.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "....................w.",
+            "...................kkk",
+            "....................r.",
+            "....................r.",
+            "....................r.",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "saber", slot: "hand", name: "雷射光劍", desc: "嗡～嗡～一揮就發光，全場最帥", price: 70, palette: {"w": "#ecfeff", "c": "#22d3ee", "g": "#6b7280", "r": "#ef4444"}, rows: [
+            "......................",
+            "......................",
+            "...................cc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................wc.",
+            "...................gg.",
+            "...................rg.",
+            "...................gg.",
+            "...................gg.",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
             "......................",
           ] },
         ];
@@ -727,6 +1010,8 @@
           { id: 'beach', name: '鳥嶼沙灘', desc: '金黃沙灘配上藍天', price: 30, css: 'linear-gradient(135deg,#fde68a,#38bdf8)' },
           { id: 'forest', name: '森林探險', desc: '茂密森林的綠意', price: 30, css: 'linear-gradient(135deg,#bbf7d0,#15803d)' },
           { id: 'candy', name: '糖果雲朵', desc: '夢幻的粉紫色糖果雲', price: 35, css: 'linear-gradient(135deg,#fbcfe8,#c4b5fd)' },
+          { id: 'prison', name: '監獄鐵窗', desc: '關在鐵欄杆後面，等你唸對單字來救我', price: 25, css: 'repeating-linear-gradient(90deg,#4b5563 0 5%,#cbd5e1 5% 20%)' },
+          { id: 'neon', name: '霓虹夜城', desc: '城市夜晚的霓虹燈，超有電競感', price: 30, css: 'linear-gradient(135deg,#0f172a,#7c3aed 60%,#ec4899)' },
         ];
 
         const FRAMES = [
@@ -735,51 +1020,86 @@
           { id: 'wave', name: '鳥嶼海浪框', desc: '鳥嶼限定海浪紋，獨一無二', price: 45, className: 'frame-wave' },
           { id: 'rainbow', name: '彩虹漸層框', desc: '繽紛搶眼，一眼就認出你', price: 55, className: 'frame-rainbow' },
           { id: 'laurel', name: '榮譽桂冠框', desc: '金幣存最久才捨得入手的傳說典藏款', price: 80, className: 'frame-laurel' },
+          { id: 'prison', name: '監獄鐵欄框', desc: '一整排鐵欄杆，跟監獄鐵窗背景是一套的', price: 45, className: 'frame-prison' },
+          { id: 'neon', name: '霓虹發光框', desc: '會發光的電競風外框，夜晚最顯眼', price: 55, className: 'frame-neon' },
+        ];
+
+        // 配件的四個位置，各自當成一個商店分類，每個位置都有「不戴」可以選。
+        const ACCESSORY_SLOTS = [
+          { key: 'face', label: '臉部', noneName: '臉上不戴' },
+          { key: 'neck', label: '脖子', noneName: '脖子不戴' },
+          { key: 'back', label: '背後', noneName: '背後不背' },
+          { key: 'hand', label: '手上', noneName: '手上不拿' },
+        ];
+        const slotItems = (slot) => [
+          { id: 'none', slot: slot.key, name: slot.noneName, desc: '', price: 0, rows: EMPTY_OVERLAY },
+          ...ACCESSORIES.filter(a => a.slot === slot.key),
         ];
 
         // 衣櫥 (wardrobe) 裡的每一件商品都用「分類:id」存成字串，例如 "hat:crown"，
         // 避免不同分類剛好取了相同 id 時互相誤判「已經擁有」。
         const SHOP_CATEGORIES = [
-          { key: 'shirt', label: '背心', list: SHIRTS },
+          { key: 'shirt', label: '衣服', list: SHIRTS },
           { key: 'hat', label: '帽子', list: HATS },
-          { key: 'accessory', label: '配件', list: ACCESSORIES },
+          ...ACCESSORY_SLOTS.map(slot => ({ key: slot.key, label: slot.label, list: slotItems(slot), isAccessory: true })),
           { key: 'background', label: '背景', list: BACKGROUNDS },
           { key: 'frame', label: '外框', list: FRAMES },
         ];
 
-        const DEFAULT_EQUIPPED = { shirt: 'red', hat: 'none', accessory: 'none', background: 'sky', frame: 'none' };
+        const DEFAULT_EQUIPPED = { shirt: 'red', hat: 'none', face: 'none', neck: 'none', back: 'none', hand: 'none', background: 'sky', frame: 'none' };
+
+        // 舊版只能穿一件配件 (存在 equipped.accessory)，這裡把它換算到新的
+        // 四個位置，舊資料不用另外搬，學生原本穿的配件會照樣顯示。
+        const normalizeEquipped = (equipped) => {
+          const eq = { ...DEFAULT_EQUIPPED, ...(equipped || {}) };
+          const legacy = equipped && equipped.accessory;
+          if (legacy && legacy !== 'none') {
+            const item = ACCESSORIES.find(a => a.id === legacy);
+            if (item && !(equipped && equipped[item.slot])) eq[item.slot] = legacy;
+          }
+          delete eq.accessory;
+          return eq;
+        };
 
         const wardrobeKeyOf = (category, itemId) => `${category}:${itemId}`;
+
+        // 是否已經擁有：免費的一律算有；配件另外承認舊版的 "accessory:xxx" 紀錄，
+        // 以前買過的配件不會因為分類改成四個位置就變成沒買過。
+        const ownsShopItem = (wardrobe, category, item) => {
+          if (!item || item.price === 0) return true;
+          const list = wardrobe || [];
+          if (list.includes(wardrobeKeyOf(category, item.id))) return true;
+          return !!item.slot && list.includes(wardrobeKeyOf('accessory', item.id));
+        };
 
         const findShopItem = (category, itemId) => {
           const cat = SHOP_CATEGORIES.find(c => c.key === category);
           return (cat && cat.list.find(it => it.id === itemId)) || (cat && cat.list[0]);
         };
 
-        // 像素小鳥組合：底圖 + 配件 (在背心上面) + 帽子 (最上層)，算出每一格
-        // 要顯示的顏色。回傳一個長度 AVATAR_COLS*AVATAR_ROWS 的顏色陣列，
+        // 像素小鳥組合：底圖 → 背後 → 脖子 → 臉部 → 手上 → 帽子 (最上層)，算出
+        // 每一格要顯示的顏色。回傳一個長度 AVATAR_COLS*AVATAR_ROWS 的顏色陣列，
         // null 代表這一格透明。
         const composeAvatarCells = (equipped) => {
-          const eq = equipped || DEFAULT_EQUIPPED;
-          const shirt = findShopItem('shirt', eq.shirt || 'red');
-          const hat = findShopItem('hat', eq.hat || 'none');
-          const acc = findShopItem('accessory', eq.accessory || 'none');
+          const eq = normalizeEquipped(equipped);
+          const shirt = findShopItem('shirt', eq.shirt);
+          const layers = ['back', 'neck', 'face', 'hand', 'hat']
+            .map(k => findShopItem(k, eq[k]))
+            .filter(it => it && it.rows !== EMPTY_OVERLAY);
           const cells = new Array(AVATAR_COLS * AVATAR_ROWS).fill(null);
           for (let y = 0; y < AVATAR_ROWS; y++) {
             for (let x = 0; x < AVATAR_COLS; x++) {
               const idx = y * AVATAR_COLS + x;
               const baseCh = BASE_ROWS[y][x];
               if (baseCh !== '.') {
-                cells[idx] = baseCh === 'b' ? shirt.color : BASE_PALETTE[baseCh];
+                cells[idx] = baseCh === 'b'
+                  ? (shirt.paint ? shirt.paint(x, y) : shirt.color)
+                  : BASE_PALETTE[baseCh];
               }
-              if (acc.rows !== EMPTY_OVERLAY) {
-                const ch = acc.rows[y][x];
-                if (ch !== '.') cells[idx] = acc.palette[ch];
-              }
-              if (hat.rows !== EMPTY_OVERLAY) {
-                const ch = hat.rows[y][x];
-                if (ch !== '.') cells[idx] = hat.palette[ch];
-              }
+              layers.forEach(layer => {
+                const ch = layer.rows[y][x];
+                if (ch !== '.') cells[idx] = layer.palette[ch];
+              });
             }
           }
           return cells;
@@ -788,9 +1108,10 @@
         // 可重複使用的像素小鳥頭像元件，衣櫥商店/同學牆/排行榜都共用這一個，
         // 確保角色長相完全一致。size 是外框的邊長 (px)。
         const PixelAvatar = ({ equipped, size = 96 }) => {
-          const bg = findShopItem('background', (equipped && equipped.background) || 'sky');
-          const frame = findShopItem('frame', (equipped && equipped.frame) || 'none');
-          const cells = composeAvatarCells(equipped);
+          const eq = normalizeEquipped(equipped);
+          const bg = findShopItem('background', eq.background);
+          const frame = findShopItem('frame', eq.frame);
+          const cells = composeAvatarCells(eq);
           return (
             <div className={`avatar-frame ${frame.className}`} style={{ width: size, height: size }}>
               <div className="avatar-bg" style={{ background: bg.css }}>
@@ -2995,9 +3316,9 @@
           // tryOn 是「試穿中、還沒花錢」的暫時狀態，每次打開商店都重設成目前
           // 身上真正穿戴的樣子，離開商店不儲存也不會花到任何金幣。
           const [shopCategory, setShopCategory] = useState('shirt');
-          const [tryOn, setTryOn] = useState(equipped || DEFAULT_EQUIPPED);
+          const [tryOn, setTryOn] = useState(normalizeEquipped(equipped));
           useEffect(() => {
-            if (mode === 'shop') setTryOn(equipped || DEFAULT_EQUIPPED);
+            if (mode === 'shop') setTryOn(normalizeEquipped(equipped));
           }, [mode]);
 
           // 班級動物園 + 點數排行榜：進來這個畫面時才讀一次全校學生資料
@@ -3745,8 +4066,8 @@
             const selectedItem = findShopItem(shopCategory, selectedId);
             const myWardrobe = wardrobe || [];
             const myCoins = coins || 0;
-            const currentlyEquipped = (equipped || DEFAULT_EQUIPPED)[shopCategory];
-            const isOwned = selectedItem.price === 0 || myWardrobe.includes(wardrobeKeyOf(shopCategory, selectedItem.id));
+            const currentlyEquipped = normalizeEquipped(equipped)[shopCategory];
+            const isOwned = ownsShopItem(myWardrobe, shopCategory, selectedItem);
             const isWorn = currentlyEquipped === selectedItem.id;
             const canAfford = myCoins >= selectedItem.price;
 
@@ -3820,7 +4141,7 @@
 
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                     {activeCategory.list.map(item => {
-                      const owned = item.price === 0 || myWardrobe.includes(wardrobeKeyOf(shopCategory, item.id));
+                      const owned = ownsShopItem(myWardrobe, shopCategory, item);
                       const worn = currentlyEquipped === item.id;
                       const chosen = selectedId === item.id;
                       return (
@@ -3833,15 +4154,14 @@
                           }
                         >
                           {shopCategory === 'shirt' && (
-                            <div className="w-8 h-8 rounded-lg" style={{ background: item.color }} />
+                            <div className="w-8 h-8 rounded-lg" style={{ background: item.swatch || item.color }} />
                           )}
                           {shopCategory === 'background' && (
                             <div className="w-8 h-8 rounded-lg" style={{ background: item.css }} />
                           )}
                           {shopCategory !== 'shirt' && shopCategory !== 'background' && (
-                            <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-[10px] text-sky-400 font-bold">
-                              {item.id === 'none' ? '—' : item.name.slice(0, 2)}
-                            </div>
+                            // 帽子/配件/外框：直接顯示「小鳥穿上這件」的縮圖，學生不用點進去也看得出長什麼樣子
+                            <PixelAvatar equipped={{ ...tryOn, [shopCategory]: item.id, ...(shopCategory === 'frame' ? {} : { frame: 'none' }) }} size={48} />
                           )}
                           <div className="text-[11px] font-bold text-gray-700 text-center leading-tight">{item.name}</div>
                           <div className="text-[10px] text-gray-400">
@@ -6079,10 +6399,18 @@
           // wardrobe 只能變多」的保險，就算有人想用瀏覽器開發者工具直接改
           // Firestore，也頂多卡在規則擋下來，不會真的把金幣灌爆。
           // 買了之後直接自動穿上，省掉「買完還要再去穿」這一步。
+          // 換穿後完整的穿戴資料 (四個配件位置都寫進去)，並清掉舊版的
+          // 單一配件欄位 accessory，之後就完全用新的四個位置。
+          const equippedPatch = (category, itemId) => ({
+            ...normalizeEquipped(studentProfile && studentProfile.equipped),
+            [category]: itemId,
+            accessory: firebase.firestore.FieldValue.delete(),
+          });
+
           const onBuyItem = async (category, itemId, price) => {
             if (!studentProfile) return;
             const wardrobeKey = wardrobeKeyOf(category, itemId);
-            if ((studentProfile.wardrobe || []).includes(wardrobeKey)) {
+            if (ownsShopItem(studentProfile.wardrobe, category, findShopItem(category, itemId))) {
               // 已經買過了 (例如重複點擊)，就不要再扣一次錢，只需要穿上。
               return onEquipItem(category, itemId);
             }
@@ -6091,7 +6419,7 @@
               await studentRef.set({
                 coins: firebase.firestore.FieldValue.increment(-Math.abs(Number(price) || 0)),
                 wardrobe: firebase.firestore.FieldValue.arrayUnion(wardrobeKey),
-                equipped: { ...(studentProfile.equipped || DEFAULT_EQUIPPED), [category]: itemId },
+                equipped: equippedPatch(category, itemId),
               }, { merge: true });
             } catch (err) { logWriteError('wardrobe (購買商品)', err); }
           };
@@ -6102,7 +6430,7 @@
             const studentRef = db.collection('students').doc(studentProfile.id);
             try {
               await studentRef.set({
-                equipped: { ...(studentProfile.equipped || DEFAULT_EQUIPPED), [category]: itemId },
+                equipped: equippedPatch(category, itemId),
               }, { merge: true });
             } catch (err) { logWriteError('equipped (更換穿戴)', err); }
           };
