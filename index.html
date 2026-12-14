@@ -3636,7 +3636,41 @@
           );
         };
 
-        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onExit }) => {
+        // =================================================================
+        // 防查翻譯：拼字時離開頁面的警告
+        // 學生在「排得出來 / 拼得出來 / 綜合挑戰的聽寫題」作答時，如果切到別的
+        // 分頁、別的 App，或離開這個畫面超過 1.5 秒，就判定為「離開頁面」：
+        // 這一題馬上換成新題目 (查到的答案就沒用了)，回來時跳出警告視窗。
+        // 警告視窗用獨立的 React root 顯示，不管目前在哪個畫面都蓋得上去。
+        // =================================================================
+        const LeaveNotice = ({ count, onClose }) => (
+          <div className="fixed inset-0 z-[200] bg-black/50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+              <div className="text-5xl mb-2">👀</div>
+              <div className="text-xl font-bold text-red-600 mb-2">偵測到你離開了作答畫面</div>
+              <p className="text-gray-600 text-sm leading-relaxed mb-1">
+                為了公平，<span className="font-bold text-gray-800">這一題已經換成新的題目</span>了。
+              </p>
+              <p className="text-gray-500 text-sm leading-relaxed mb-4">拼字要靠自己的記憶，不要去查翻譯喔！加油 💪</p>
+              {count >= 2 && <p className="text-xs text-orange-600 font-bold mb-3">這是你第 {count} 次離開，老師後台看得到離開的次數。</p>}
+              <button onClick={onClose} className="w-full py-3 bg-sky-500 text-white rounded-full font-bold hover:bg-sky-600">我知道了</button>
+            </div>
+          </div>
+        );
+        let leaveNoticeRoot = null;
+        const showLeaveNotice = (count) => {
+          let el = document.getElementById('leave-notice-root');
+          if (!el) {
+            el = document.createElement('div');
+            el.id = 'leave-notice-root';
+            document.body.appendChild(el);
+            leaveNoticeRoot = null;
+          }
+          if (!leaveNoticeRoot) leaveNoticeRoot = ReactDOM.createRoot(el);
+          leaveNoticeRoot.render(<LeaveNotice count={count} onClose={() => leaveNoticeRoot.render(null)} />);
+        };
+
+        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onFocusLeave, onExit }) => {
           const [mode, setMode] = useState('menu');
 
           // 課文朗讀：目前正在唸哪一課
@@ -3726,6 +3760,85 @@
           const [chUserSpelling, setChUserSpelling] = useState('');
           const [chFeedback, setChFeedback] = useState('idle');
           const [chScrambleParts, setChScrambleParts] = useState({ available: [], placed: [] });
+
+          // 防查翻譯：這次登入累計離開幾次 (顯示在警告視窗上)；awayRef 避免
+          // 同一次離開 (blur + 切換分頁會連續觸發兩個事件) 被算成兩次。
+          const leaveCountRef = useRef(0);
+          const awayRef = useRef(false);
+          // 被換掉的題目 (學生可能已經查過答案)，之後換題時不會再被換回來
+          const burnedRef = useRef(new Set());
+
+          // 找一題「形狀一樣」(單字換單字、句子換句子) 而且這一輪還沒出現過的新題目：
+          // 先從同一個單元找，沒有的話從同年級其他單元找。
+          const pickReplacement = (current, usedList, gradeKeys) => {
+            const used = new Set([...usedList.map(q => q.en), ...burnedRef.current]);
+            const isSentence = current.en.includes(' ');
+            const ok = (it) => it && it.en && !used.has(it.en) && it.en.includes(' ') === isSentence;
+            const sameTopic = (currentGrade && currentTopic && curriculumData[currentGrade] && curriculumData[currentGrade][currentTopic]) || [];
+            let pool = sameTopic.filter(ok);
+            if (!pool.length) {
+              gradeKeys.forEach(g => Object.values(curriculumData[g] || {}).forEach(items => items.forEach(it => { if (ok(it)) pool.push(it); })));
+            }
+            return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+          };
+
+          const handleSpellingLeave = () => {
+            if (awayRef.current) return;
+            let swapped = false;
+            if ((mode === 'arrange' || mode === 'spell') && spellingIndex < spellingQueue.length && spellingFeedback !== 'correct') {
+              const current = spellingQueue[spellingIndex];
+              burnedRef.current.add(current.en);
+              const next = pickReplacement(current, spellingQueue, currentGrade ? [currentGrade] : []);
+              if (next) {
+                setSpellingQueue(q => q.map((it, i) => (i === spellingIndex ? next : it)));
+              } else if (spellingIndex < spellingQueue.length - 1) {
+                // 真的找不到新題目，就跟後面某一題交換順序
+                const j = spellingIndex + 1 + Math.floor(Math.random() * (spellingQueue.length - spellingIndex - 1));
+                setSpellingQueue(q => { const c = [...q]; [c[spellingIndex], c[j]] = [c[j], c[spellingIndex]]; return c; });
+              }
+              swapped = true;
+              if (onFocusLeave && currentGrade && currentTopic) onFocusLeave(currentGrade, currentTopic);
+            } else if (mode === 'challenge_play' && challengeIndex < challengeQuestions.length &&
+                       challengeQuestions[challengeIndex].type === 'spell' && chFeedback === 'idle') {
+              const current = challengeQuestions[challengeIndex];
+              burnedRef.current.add(current.en);
+              const grades = challengeGrade === 'ALL' ? Object.keys(curriculumData) : [challengeGrade];
+              const next = pickReplacement(current, challengeQuestions, grades);
+              if (next) {
+                setChallengeQuestions(q => q.map((it, i) => (i === challengeIndex ? { ...next, type: 'spell' } : it)));
+              }
+              swapped = true;
+            }
+            if (!swapped) return;
+            awayRef.current = true;
+            leaveCountRef.current += 1;
+            showLeaveNotice(leaveCountRef.current);
+          };
+
+          // 只有在「正在作答拼字/排字/聽寫題」的時候才偵測
+          useEffect(() => {
+            const active = ((mode === 'arrange' || mode === 'spell') && spellingIndex < spellingQueue.length) ||
+              (mode === 'challenge_play' && challengeIndex < challengeQuestions.length);
+            if (!active) return;
+            let blurTimer = null;
+            const onVisibility = () => {
+              if (document.hidden) handleSpellingLeave();
+              else awayRef.current = false;
+            };
+            // 切到分割畫面的另一個 App、點網址列開新分頁時只會觸發 blur，
+            // 所以 blur 超過 1.5 秒沒回來也算離開 (短暫的 blur 不算，避免誤判)
+            const onBlur = () => { blurTimer = setTimeout(handleSpellingLeave, 1500); };
+            const onFocus = () => { if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; } if (!document.hidden) awayRef.current = false; };
+            document.addEventListener('visibilitychange', onVisibility);
+            window.addEventListener('blur', onBlur);
+            window.addEventListener('focus', onFocus);
+            return () => {
+              document.removeEventListener('visibilitychange', onVisibility);
+              window.removeEventListener('blur', onBlur);
+              window.removeEventListener('focus', onFocus);
+              if (blurTimer) clearTimeout(blurTimer);
+            };
+          }, [mode, spellingIndex, spellingQueue, spellingFeedback, challengeIndex, challengeQuestions, chFeedback]);
 
           // --- 核心語音功能 (防卡死增強版) ---
           // rate：語速，預設 0.85；「🐢 慢慢聽」會傳比較慢的速度進來
@@ -6242,6 +6355,14 @@
                                   <span className="w-8 h-8 rounded-full bg-orange-100 text-orange-600 font-bold flex items-center justify-center text-sm">{s.seatNumber}</span>
                                   <span className="font-bold text-gray-700">{s.name}</span>
                                   <span className="text-xs text-gray-400">已蓋章 {stampedTasks.length} 個任務</span>
+                                  {(() => {
+                                    const leaves = Object.values(progress).reduce((sum, p) => sum + ((p && p.leaves) || 0), 0);
+                                    return leaves > 0 ? (
+                                      <span className="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full" title="在排字/拼字時切到別的分頁或 App 的次數">
+                                        👀 拼字時離開頁面 {leaves} 次
+                                      </span>
+                                    ) : null;
+                                  })()}
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <span className="flex items-center gap-1 text-yellow-600 font-bold text-sm">
@@ -6712,6 +6833,18 @@
           // 學生一打開某個任務的任何一關 (不管有沒有過關) 就先留一筆紀錄，
           // 讓這個任務馬上出現在老師後台的「進行中」列表、也讓學生自己在
           // 選單上看得到「進行中」，不用等到真的過關才會被看到。
+          // 防查翻譯：學生在拼字/排字時離開頁面，記錄在這個任務的 progress 裡
+          // (leaves 次數)，老師後台會顯示每位學生累計離開幾次。
+          const onFocusLeave = async (grade, topic) => {
+            if (!studentProfile) return;
+            const tKey = topicKey(grade, topic);
+            try {
+              await db.collection('students').doc(studentProfile.id).set({
+                progress: { [tKey]: { leaves: firebase.firestore.FieldValue.increment(1) } }
+              }, { merge: true });
+            } catch (err) { logWriteError('progress (離開頁面紀錄)', err); }
+          };
+
           const onTopicStart = async (grade, topic) => {
             if (!studentProfile) return;
             const tKey = topicKey(grade, topic);
@@ -7197,6 +7330,7 @@
                 onClearMistake={onClearMistake}
                 onBadgeEarn={onBadgeEarn}
                 onTopicStart={onTopicStart}
+                onFocusLeave={onFocusLeave}
                 onBuyItem={onBuyItem}
                 onEquipItem={onEquipItem}
                 readingProgress={studentProfile.readingProgress || {}}
