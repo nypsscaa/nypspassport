@@ -29,6 +29,12 @@ service cloud.firestore {
       return email == 'teacher@nypspassport.local';
     }
 
+    // 台灣時間 (UTC+8) 的「第幾天」，用伺服器時間算，學生改不了。
+    // index.html 的 taiwanDayNumber() 用一模一樣的算法。
+    function taiwanDay() {
+      return math.floor((request.time.toMillis() + 28800000) / 86400000);
+    }
+
     // ---------------------------------------------------------------
     // /config/classes : 班級清單，登入前的下拉選單要用，開放公開讀取。
     // ---------------------------------------------------------------
@@ -94,10 +100,22 @@ service cloud.firestore {
     //   直接呼叫 Firestore，也沒辦法把金幣灌爆或偷塞道具進衣櫥。
     //   readingProgress (課文朗讀每句的分數/過關紀錄) 學生自己可以寫，但
     //   「給點數」一樣只能由老師蓋章，學生寫這個欄位拿不到任何點數或金幣。
+    //   daily (每日對話挑戰) 每人每天只能寫一次，而且只能寫「今天」：
+    //   - 答錯：只能記錄「今天做過了」(correct == false)。
+    //   - 答對：可以讓 coins 和 pointsTotal 各剛好 +1，但必須同時建立
+    //     今天那一筆點數紀錄 pointLogs/daily_第幾天 (一天只能建一次)。
+    //   所以就算有人用開發者工具自己送資料，一天最多也只拿得到 1 點。
     //   老師則可以修改任何欄位 (蓋章、改名、轉班、手動加減點數/金幣)。
     // ---------------------------------------------------------------
     match /students/{studentId} {
       allow read: if isSignedIn();
+
+      function dailyNotUsedToday() {
+        return resource.data.get('daily', {}).get('day', -1) != taiwanDay();
+      }
+      function dailyWriteIsToday() {
+        return request.resource.data.daily.day == taiwanDay() && dailyNotUsedToday();
+      }
 
       allow create: if
         (isTeacher(request.auth.uid) &&
@@ -108,31 +126,53 @@ service cloud.firestore {
           request.resource.data.className is string);
 
       allow update: if isTeacher(request.auth.uid) ||
+        // 一般更新 (學習進度、衣櫥、課文朗讀紀錄、每日挑戰答錯)
         (isSelf(studentId) &&
          request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['progress', 'mistakes', 'badges', 'coins', 'wardrobe', 'equipped', 'readingProgress']) &&
+           .hasOnly(['progress', 'mistakes', 'badges', 'coins', 'wardrobe', 'equipped', 'readingProgress', 'daily']) &&
          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['coins']) ||
            request.resource.data.coins <= resource.data.get('coins', 0)) &&
          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['wardrobe']) ||
-           request.resource.data.wardrobe.size() >= resource.data.get('wardrobe', []).size()));
+           request.resource.data.wardrobe.size() >= resource.data.get('wardrobe', []).size()) &&
+         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['daily']) ||
+           (dailyWriteIsToday() && request.resource.data.daily.correct == false))) ||
+        // 每日挑戰答對：金幣、排行榜點數各 +1，而且同時建立今天的點數紀錄
+        (isSelf(studentId) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'pointsTotal', 'daily']) &&
+         dailyWriteIsToday() &&
+         request.resource.data.daily.correct == true &&
+         request.resource.data.get('coins', 0) == resource.data.get('coins', 0) + 1 &&
+         request.resource.data.get('pointsTotal', 0) == resource.data.get('pointsTotal', 0) + 1 &&
+         existsAfter(/databases/$(database)/documents/students/$(studentId)/pointLogs/$('daily_' + string(taiwanDay()))));
 
       allow delete: if isTeacher(request.auth.uid);
 
       // -----------------------------------------------------------
       // /students/{studentId}/pointLogs/{logId} : 點數紀錄 (只能新增，
       // 不能修改/刪除，維持「流水帳」完整性；要更正點數請開一筆新紀錄)。
-      // 點數只由老師核發 (蓋章任務固定加點，或後台手動加點/扣點)，
-      // 學生完全沒有寫入點數的權限，不用擔心被竄改。
+      // 點數由老師核發 (蓋章任務固定加點，或後台手動加點/扣點)。
+      // 唯一的例外是「每日對話挑戰」：學生答對時可以建立今天那一筆
+      // (編號固定是 daily_第幾天，所以一天只能建一筆)，點數固定 1 點，
+      // 而且學生資料上的 daily 必須同時記錄「今天答對」。
       // -----------------------------------------------------------
       match /pointLogs/{logId} {
         allow read: if isSelf(studentId) || isTeacher(request.auth.uid);
 
-        allow create: if isTeacher(request.auth.uid) &&
-          request.resource.data.source == 'teacher' &&
+        // 老師：一般加點用 source 'teacher'；重置密碼/搬班時會把學生原本的
+        // 點數紀錄整批複製過去，其中可能有每日挑戰的 'daily' 紀錄，也要允許。
+        allow create: if (isTeacher(request.auth.uid) &&
+          request.resource.data.source in ['teacher', 'daily'] &&
           request.resource.data.delta is number &&
           request.resource.data.delta >= -100 &&
           request.resource.data.delta <= 100 &&
-          request.resource.data.reason is string;
+          request.resource.data.reason is string) ||
+          (isSelf(studentId) &&
+          logId == 'daily_' + string(taiwanDay()) &&
+          request.resource.data.source == 'daily' &&
+          request.resource.data.delta == 1 &&
+          request.resource.data.reason is string &&
+          getAfter(/databases/$(database)/documents/students/$(studentId)).data.get('daily', {}).get('day', -1) == taiwanDay() &&
+          getAfter(/databases/$(database)/documents/students/$(studentId)).data.daily.correct == true);
 
         allow update, delete: if false;
       }

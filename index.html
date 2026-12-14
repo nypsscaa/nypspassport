@@ -128,6 +128,9 @@
         .avatar-bg { width: 100%; height: 100%; border-radius: 18%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .avatar-frame.frame-none .avatar-bg { border-radius: 22%; }
         .avatar-pixel-grid { display: grid; width: 84%; aspect-ratio: 22 / 28; }
+        /* 交誼大廳：小鳥走路時一跳一跳 */
+        @keyframes lobby-hop { 0%, 100% { margin-top: 0; } 50% { margin-top: -4px; } }
+        .lobby-walk { animation: lobby-hop 0.35s ease-in-out infinite; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 select-none">
@@ -327,37 +330,57 @@
           k: '#f59e0b', L: '#ffffff', F: '#3c82c8', g: 'rgba(0,0,0,0.22)',
         };
 
-        // 衣服 (畫在小鳥肚子上的背心區域，第 14~17 列)：red 是預設、免費。
-        // 單色的用 color；有花紋的 (條紋囚服、西裝…) 用 paint(x, y) 決定每一格
-        // 的顏色，swatch 是商店清單上顯示的小色塊。
+        // 衣服：蓋住小鳥的整個身體 (第 11~20 列，脖子到腰)，翅膀的地方是袖子。
+        // 單色的用 color (袖子自動用深一點的同色系)；有花紋的用
+        // paint(x, y, part)，part 是 'body' 身體或 'sleeve' 袖子，回傳 null
+        // 代表那一格維持小鳥原本的羽毛 (例如球衣沒有袖子)。
+        // swatch 是商店清單上顯示的小色塊。none = 不穿衣服 (原本的藍色小鳥)，是預設。
         const SHIRTS = [
-          { id: 'red',    name: '珊瑚紅背心', desc: '經典配色，百看不膩', price: 0, color: '#ef4444' },
-          { id: 'green',  name: '抹茶綠背心', desc: '清爽自然系', price: 15, color: '#22c55e' },
-          { id: 'yellow', name: '向日黃背心', desc: '陽光般的活力配色', price: 15, color: '#f5b914' },
-          { id: 'purple', name: '葡萄紫背心', desc: '優雅又特別', price: 18, color: '#a855f7' },
-          { id: 'white',  name: '純白背心', desc: '乾淨俐落的簡約風', price: 15, color: '#f1f5f9' },
-          { id: 'teal',   name: '海洋藍綠背心', desc: '像鳥嶼周圍的海水顏色', price: 18, color: '#14b8a6' },
-          { id: 'pink',   name: '粉紅背心', desc: '甜美又可愛', price: 18, color: '#f472b6' },
+          { id: 'none',   name: '不穿衣服', desc: '原本的藍色羽毛，最自然', price: 0, swatch: '#63b3ed' },
+          { id: 'red',    name: '珊瑚紅上衣', desc: '經典配色，百看不膩', price: 0, color: '#ef4444' },
+          { id: 'green',  name: '抹茶綠上衣', desc: '清爽自然系', price: 15, color: '#22c55e' },
+          { id: 'yellow', name: '向日黃上衣', desc: '陽光般的活力配色', price: 15, color: '#f5b914' },
+          { id: 'purple', name: '葡萄紫上衣', desc: '優雅又特別', price: 18, color: '#a855f7' },
+          { id: 'white',  name: '純白上衣', desc: '乾淨俐落的簡約風', price: 15, color: '#f1f5f9' },
+          { id: 'teal',   name: '海洋藍綠上衣', desc: '像鳥嶼周圍的海水顏色', price: 18, color: '#14b8a6' },
+          { id: 'pink',   name: '粉紅上衣', desc: '甜美又可愛', price: 18, color: '#f472b6' },
           { id: 'prison', name: '黑白條紋囚服', desc: '越獄大逃亡！今天的英文單字也逃不出你的手掌心', price: 20,
             color: '#1e293b', swatch: 'repeating-linear-gradient(180deg,#1e293b 0 25%,#f1f5f9 25% 50%)',
             paint: (x, y) => (y % 2 === 0 ? '#1e293b' : '#f1f5f9') },
           { id: 'jumpsuit', name: '橘色囚服', desc: '亮橘色超顯眼，想躲也躲不掉', price: 20, color: '#f97316' },
           { id: 'hoodie', name: '灰色帽T', desc: '下課最舒服的穿搭', price: 25,
             color: '#9ca3af', swatch: 'linear-gradient(180deg,#9ca3af 55%,#6b7280 55%)',
-            paint: (x, y) => (y >= 16 && x >= 8 && x <= 13 ? '#6b7280' : '#9ca3af') },
+            paint: (x, y, part) => (part === 'sleeve' ? '#8b929e'
+              : (y >= 17 && y <= 18 && x >= 8 && x <= 13) ? '#6b7280'
+              : (y === 12 && (x === 9 || x === 12)) ? '#f8fafc' : '#9ca3af') },
           { id: 'jersey', name: '籃球球衣', desc: '穿上去投籃命中率好像變高了', price: 30,
             color: '#dc2626', swatch: 'linear-gradient(90deg,#fff 15%,#dc2626 15% 85%,#fff 85%)',
-            paint: (x, y) => (x === 6 || x === 15 || (y === 14 && (x === 7 || x === 14)) ? '#ffffff' : '#dc2626') },
+            paint: (x, y, part) => (part === 'sleeve' ? null
+              : (y === 11 || x === 5 || x === 16) ? '#ffffff'
+              : (y >= 14 && y <= 16 && (x === 9 || x === 12)) ? '#ffffff' : '#dc2626') },
           { id: 'leather', name: '酷炫皮衣', desc: '拉鍊一拉，帥氣值直接滿格', price: 35,
             color: '#27272a', swatch: 'linear-gradient(90deg,#27272a 45%,#cbd5e1 45% 55%,#27272a 55%)',
-            paint: (x, y) => (x === 10 ? '#cbd5e1' : '#27272a') },
+            paint: (x, y, part) => (part === 'sleeve' ? '#18181b'
+              : y === 11 ? '#3f3f46'
+              : x === 10 ? '#cbd5e1' : '#27272a') },
           { id: 'tux', name: '紳士西裝領結', desc: '頒獎典禮指定穿搭，上台領獎就靠它', price: 40,
             color: '#111827', swatch: 'linear-gradient(90deg,#111827 35%,#f8fafc 35% 65%,#111827 65%)',
-            paint: (x, y) => (y === 14 && x >= 9 && x <= 12 ? '#dc2626' : (x === 10 || x === 11) ? '#f8fafc' : '#111827') },
+            paint: (x, y, part) => (part === 'sleeve' ? '#0b1120'
+              : (y === 12 && x >= 8 && x <= 13) ? '#dc2626'
+              : (y >= 12 && x >= 9 && x <= 12) ? ((y === 15 || y === 18) && (x === 10 || x === 11) ? '#111827' : '#f8fafc')
+              : '#111827') },
           { id: 'hero', name: '超級英雄裝', desc: '胸前的徽章會發光（在你心裡）', price: 40,
             color: '#2563eb', swatch: 'radial-gradient(circle,#facc15 30%,#2563eb 32%)',
-            paint: (x, y) => ((y === 15 && x >= 9 && x <= 12) || (y === 16 && (x === 10 || x === 11)) ? '#facc15' : '#2563eb') },
+            paint: (x, y, part) => (part === 'sleeve' ? '#1d4ed8'
+              : (y === 14 && x >= 8 && x <= 13) || (y === 15 && x >= 9 && x <= 12) || (y === 16 && (x === 10 || x === 11)) ? '#facc15'
+              : y === 19 ? '#dc2626' : '#2563eb') },
         ];
+        const SHIRT_TOP_ROW = 11, SHIRT_BOTTOM_ROW = 20;
+        const shadeColor = (hex, factor) => {
+          const n = parseInt(hex.slice(1), 16);
+          const ch = (v) => Math.max(0, Math.min(255, Math.round(v * factor))).toString(16).padStart(2, '0');
+          return '#' + ch((n >> 16) & 255) + ch((n >> 8) & 255) + ch(n & 255);
+        };
 
         const EMPTY_OVERLAY = new Array(AVATAR_ROWS).fill('.'.repeat(AVATAR_COLS));
 
@@ -1046,7 +1069,7 @@
           { key: 'frame', label: '外框', list: FRAMES },
         ];
 
-        const DEFAULT_EQUIPPED = { shirt: 'red', hat: 'none', face: 'none', neck: 'none', back: 'none', hand: 'none', background: 'sky', frame: 'none' };
+        const DEFAULT_EQUIPPED = { shirt: 'none', hat: 'none', face: 'none', neck: 'none', back: 'none', hand: 'none', background: 'sky', frame: 'none' };
 
         // 舊版只能穿一件配件 (存在 equipped.accessory)，這裡把它換算到新的
         // 四個位置，舊資料不用另外搬，學生原本穿的配件會照樣顯示。
@@ -1092,9 +1115,17 @@
               const idx = y * AVATAR_COLS + x;
               const baseCh = BASE_ROWS[y][x];
               if (baseCh !== '.') {
-                cells[idx] = baseCh === 'b'
-                  ? (shirt.paint ? shirt.paint(x, y) : shirt.color)
-                  : BASE_PALETTE[baseCh];
+                // 'b' 是舊版背心的位置，不穿衣服時就是白色肚子
+                let color = BASE_PALETTE[baseCh === 'b' ? 'L' : baseCh];
+                const onTorso = y >= SHIRT_TOP_ROW && y <= SHIRT_BOTTOM_ROW && 'cLbF'.includes(baseCh);
+                if (onTorso && shirt.id !== 'none') {
+                  const part = baseCh === 'F' ? 'sleeve' : 'body';
+                  const painted = shirt.paint
+                    ? shirt.paint(x, y, part)
+                    : (part === 'sleeve' ? shadeColor(shirt.color, 0.8) : shirt.color);
+                  if (painted) color = painted;
+                }
+                cells[idx] = color;
               }
               layers.forEach(layer => {
                 const ch = layer.rows[y][x];
@@ -1107,11 +1138,23 @@
 
         // 可重複使用的像素小鳥頭像元件，衣櫥商店/同學牆/排行榜都共用這一個，
         // 確保角色長相完全一致。size 是外框的邊長 (px)。
-        const PixelAvatar = ({ equipped, size = 96 }) => {
+        // bare = 只畫小鳥本身 (不要背景跟外框)，交誼大廳裡走來走去的小鳥用這個
+        const PixelAvatar = ({ equipped, size = 96, bare = false }) => {
           const eq = normalizeEquipped(equipped);
           const bg = findShopItem('background', eq.background);
           const frame = findShopItem('frame', eq.frame);
           const cells = composeAvatarCells(eq);
+          if (bare) {
+            return (
+              <div style={{ width: size }}>
+                <div className="avatar-pixel-grid" style={{ width: '100%', gridTemplateColumns: `repeat(${AVATAR_COLS}, 1fr)`, gridTemplateRows: `repeat(${AVATAR_ROWS}, 1fr)` }}>
+                  {cells.map((color, i) => (
+                    <div key={i} style={{ background: color || 'transparent' }} />
+                  ))}
+                </div>
+              </div>
+            );
+          }
           return (
             <div className={`avatar-frame ${frame.className}`} style={{ width: size, height: size }}>
               <div className="avatar-bg" style={{ background: bg.css }}>
@@ -3306,7 +3349,294 @@
           );
         };
 
-        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, onExit }) => {
+        // =================================================================
+        // 交誼大廳 + 每日對話挑戰
+        // 大廳裡會出現自己的小鳥、最多 10 位同學的小鳥 (同年級優先)，還有幾個
+        // 課本角色。大家會自己隨機走來走去；點地面可以讓自己的小鳥走過去，
+        // 點同學的小鳥會打招呼，點課本角色會說一句課文。
+        // 這不是即時連線：每個人在自己的畫面上看到大家的小鳥走動 (位置不同步)，
+        // 因為即時同步每隻鳥的位置，Firebase 免費額度幾分鐘就會用完。
+        //
+        // 每日對話挑戰：從課文的「問句 → 回答」出題，課本角色問一句，學生四選一
+        // 選出正確的回答。每人每天一題 (依學生帳號 + 日期固定，重新整理也一樣)，
+        // 只有一次機會，答對自動加 DAILY_POINTS 點和同樣數量的金幣。
+        // firestore.rules 另外限制「每人每天最多一次」，就算有人用開發者工具
+        // 自己送資料，一天也只拿得到這 1 點。
+        // =================================================================
+        const DAILY_POINTS = 1;
+        // 台灣時間 (UTC+8) 的「第幾天」，firestore.rules 用同樣的算法判斷是不是同一天
+        const taiwanDayNumber = (ms = Date.now()) => Math.floor((ms + 8 * 3600 * 1000) / 86400000);
+
+        const DAILY_DIALOGUES = (() => {
+          const list = [];
+          READING_LESSONS.forEach(l => {
+            l.lines.forEach((line, i) => {
+              const next = l.lines[i + 1];
+              if (!next || !/\?\s*$/.test(line.text) || next.speaker === line.speaker) return;
+              list.push({
+                id: `${l.id}_${readingLineKey(line)}`, grade: l.grade, lesson: l.short,
+                qSpeaker: line.speaker, q: line.text, qZh: line.zh,
+                aSpeaker: next.speaker, a: next.text, aZh: next.zh,
+                // 是非題的回答 (Yes/No 開頭) 跟其他回答分開，出干擾選項時用另一類，
+                // 避免出現「兩個選項其實都說得通」的情況
+                type: /^(yes|no)\b/i.test(next.text) ? 'yn' : 'other',
+              });
+            });
+          });
+          return list;
+        })();
+
+        const seededRandom = (seedStr) => {
+          let h = 1779033703 ^ seedStr.length;
+          for (let i = 0; i < seedStr.length; i++) {
+            h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353);
+            h = (h << 13) | (h >>> 19);
+          }
+          return () => {
+            h = Math.imul(h ^ (h >>> 16), 2246822507);
+            h = Math.imul(h ^ (h >>> 13), 3266489909);
+            h ^= h >>> 16;
+            return (h >>> 0) / 4294967296;
+          };
+        };
+
+        // 今天這位學生的題目 (同一天同一個人永遠是同一題、選項順序也一樣)。
+        // 六年級出六上的課文，其他年級出五上的課文。
+        const pickDailyChallenge = (studentId, className, day) => {
+          const grade = className === '六年級' ? '六年級' : '五年級';
+          const pool = DAILY_DIALOGUES.filter(d => d.grade === grade);
+          if (!pool.length) return null;
+          const rand = seededRandom(`${studentId}|${day}`);
+          const shuffle = (arr) => arr.map(x => [rand(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+          const ch = pool[Math.floor(rand() * pool.length)];
+          const otherType = ch.type === 'yn' ? 'other' : 'yn';
+          // 干擾選項優先從「別課」挑：同一課的回答主題太接近，可能也說得通
+          // (例如「Is it Sunday today?」配「It's Monday. It's a holiday.」)
+          const notSame = pool.filter(d => d.id !== ch.id && d.a !== ch.a);
+          const otherLessons = notSame.filter(d => d.lesson !== ch.lesson);
+          const candidates = otherLessons.length >= 3 ? otherLessons : notSame;
+          const ordered = [...shuffle(candidates.filter(d => d.type === otherType)), ...shuffle(candidates.filter(d => d.type !== otherType))];
+          const distractors = [];
+          ordered.forEach(d => { if (distractors.length < 3 && !distractors.includes(d.a)) distractors.push(d.a); });
+          return { ...ch, options: shuffle([ch.a, ...distractors]) };
+        };
+
+        const LOBBY_NPCS = ['Kevin', 'Amy', 'Boka', 'Jello'];
+        const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+        const DailyChallengeModal = ({ challenge, daily, onAnswer, onClose, speak }) => {
+          const [picked, setPicked] = useState(null);
+          const [busy, setBusy] = useState(false);
+          const [error, setError] = useState('');
+          const [showZh, setShowZh] = useState(false);
+          const cast = READING_CAST[challenge.qSpeaker] || READING_CAST.Kevin;
+          // picked：這次在畫面上選的；daily：今天已經存起來的紀錄 (之前做過，或剛剛送出後同步回來)
+          const justAnswered = picked !== null;
+          const chosen = justAnswered ? picked : (daily && daily.choice) || null;
+          const answered = justAnswered || !!daily;
+          const correct = justAnswered ? picked === challenge.a : !!(daily && daily.correct);
+
+          const choose = async (opt) => {
+            if (answered || busy) return;
+            setBusy(true);
+            setError('');
+            try {
+              await onAnswer(challenge, opt === challenge.a, opt);
+              setPicked(opt);
+            } catch (e) {
+              setError(e && e.code === 'permission-denied'
+                ? '送出失敗：可能是 iPad 的日期時間不對 (請開啟「自動設定」)，或今天已經挑戰過了'
+                : '送出失敗，請確認網路連線後再試一次');
+            }
+            setBusy(false);
+          };
+
+          return (
+            <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
+              <div className="bg-white rounded-3xl p-5 max-w-md w-full shadow-2xl" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-3 mb-3">
+                  <PixelSprite sprite={cast} size={52} />
+                  <div className="flex-1">
+                    <div className="text-xs font-bold text-orange-500">💬 每日對話挑戰</div>
+                    <div className="font-bold text-gray-700">{cast.name} 問你：</div>
+                  </div>
+                  <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600"><Icons.X size={20} /></button>
+                </div>
+                <div className="bg-sky-50 rounded-2xl rounded-tl-sm px-4 py-3 mb-2">
+                  <div className="text-lg font-bold text-gray-800">{challenge.q}</div>
+                  {showZh && <div className="text-sm text-gray-400 mt-1">{challenge.qZh}</div>}
+                </div>
+                <div className="flex gap-2 mb-4">
+                  <button onClick={() => speak(challenge.q)} className="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-full text-xs font-bold">🔊 聽一次</button>
+                  <button onClick={() => speak(challenge.q, READING_SLOW_RATE)} className="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-full text-xs font-bold">🐢 慢慢聽</button>
+                  <button onClick={() => setShowZh(v => !v)} className="px-3 py-1.5 bg-gray-100 text-gray-500 rounded-full text-xs font-bold">{showZh ? '隱藏中文' : '看中文提示'}</button>
+                </div>
+                <div className="text-sm font-bold text-gray-500 mb-2">{answered ? '正確的回答是：' : '選出最適合的回答（只有一次機會喔）：'}</div>
+                <div className="space-y-2">
+                  {challenge.options.map(opt => {
+                    const isAnswer = opt === challenge.a;
+                    const isPicked = opt === chosen;
+                    let cls = 'bg-white border-gray-200 hover:border-sky-400 text-gray-700';
+                    if (answered && isAnswer) cls = 'bg-green-50 border-green-400 text-green-700';
+                    else if (answered && isPicked) cls = 'bg-red-50 border-red-300 text-red-600';
+                    else if (answered) cls = 'bg-white border-gray-100 text-gray-300';
+                    return (
+                      <button key={opt} disabled={answered || busy} onClick={() => choose(opt)}
+                        className={`w-full text-left px-4 py-3 rounded-xl border-2 font-bold transition-colors ${cls}`}>
+                        {answered && isAnswer ? '✓ ' : answered && isPicked ? '✗ ' : ''}{opt}
+                      </button>
+                    );
+                  })}
+                </div>
+                {answered && (
+                  <div className={`mt-4 rounded-xl p-3 text-center font-bold ${correct ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}`}>
+                    {correct
+                      ? (justAnswered ? `🎉 答對了！+${DAILY_POINTS} 點、+${DAILY_POINTS} 枚金幣` : '今天已經答對囉！明天再來找我聊天吧 👋')
+                      : (justAnswered ? '這次沒答對，沒關係！明天會有新的題目 💪' : '今天已經挑戰過了，明天會有新的題目 💪')}
+                    <div className="text-xs font-normal text-gray-500 mt-1">{challenge.aZh}（出自 {challenge.lesson} 課文）</div>
+                  </div>
+                )}
+                {busy && <div className="mt-3 text-center text-sm text-gray-400">送出中…</div>}
+                {error && <div className="mt-3 text-center text-sm font-bold text-red-500">{error}</div>}
+              </div>
+            </div>
+          );
+        };
+
+        const Lobby = ({ me, others, challenge, daily, onAnswer, onBack, speak }) => {
+          const sceneRef = useRef(null);
+          const [bubble, setBubble] = useState(null); // { key, text }
+          const [showChallenge, setShowChallenge] = useState(false);
+          const [walkers, setWalkers] = useState(() => {
+            const rand = seededRandom(`${me.id}|lobby|${Date.now()}`);
+            const pos = () => ({ x: 8 + rand() * 84, y: 40 + rand() * 48 });
+            const npcNames = Array.from(new Set([challenge && challenge.qSpeaker, ...LOBBY_NPCS].filter(n => n && READING_CAST[n]))).slice(0, 4);
+            return [
+              { key: 'me', kind: 'me', label: me.englishName || '我', equipped: me.equipped, x: 50, y: 78, dir: 1 },
+              ...others.slice(0, 10).map(o => ({ key: 's_' + o.id, kind: 'student', label: o.englishName, equipped: o.equipped, ...pos(), dir: rand() < 0.5 ? -1 : 1 })),
+              ...npcNames.map(n => ({ key: 'n_' + n, kind: 'npc', npc: n, label: READING_CAST[n].name, ...pos(), dir: 1 })),
+            ].map(w => ({ ...w, dur: 0, moving: false, arriveAt: 0 }));
+          });
+
+          const moveTo = (w, nx, ny, now) => {
+            const dist = Math.hypot(nx - w.x, (ny - w.y) * 0.7);
+            const dur = Math.max(0.5, dist / 10);
+            return { ...w, x: nx, y: ny, dir: nx < w.x - 0.5 ? -1 : nx > w.x + 0.5 ? 1 : w.dir, dur, moving: true, arriveAt: now + dur * 1000 };
+          };
+
+          // 大家每 1.2 秒有機會換一個新的目的地，慢慢走過去
+          useEffect(() => {
+            const t = setInterval(() => {
+              const now = Date.now();
+              setWalkers(ws => ws.map(w => {
+                if (w.moving) return now >= w.arriveAt ? { ...w, moving: false } : w;
+                if (w.kind === 'me' || Math.random() > 0.3) return w;
+                return moveTo(w, clampNum(w.x + Math.random() * 40 - 20, 6, 94), clampNum(w.y + Math.random() * 30 - 15, 38, 90), now);
+              }));
+            }, 1200);
+            return () => clearInterval(t);
+          }, []);
+
+          useEffect(() => {
+            if (!bubble) return;
+            const t = setTimeout(() => setBubble(null), 3000);
+            return () => clearTimeout(t);
+          }, [bubble]);
+
+          const onSceneClick = (e) => {
+            const rect = sceneRef.current.getBoundingClientRect();
+            const nx = clampNum(((e.clientX - rect.left) / rect.width) * 100, 6, 94);
+            const ny = clampNum(((e.clientY - rect.top) / rect.height) * 100, 38, 92);
+            setWalkers(ws => ws.map(w => (w.kind === 'me' ? moveTo(w, nx, ny, Date.now()) : w)));
+          };
+
+          const onWalkerClick = (e, w) => {
+            e.stopPropagation();
+            if (w.kind === 'npc' && challenge && w.npc === challenge.qSpeaker) { setShowChallenge(true); return; }
+            if (w.kind === 'npc') {
+              const lines = [];
+              READING_LESSONS.forEach(l => l.lines.forEach(line => { if (line.speaker === w.npc) lines.push(line.text); }));
+              setBubble({ key: w.key, text: lines.length ? lines[Math.floor(Math.random() * lines.length)] : 'Hello!' });
+              return;
+            }
+            if (w.kind === 'me') { setBubble({ key: w.key, text: "That's me!" }); return; }
+            const greet = ['Hi!', 'Hello!', 'Nice to meet you!', 'How are you?', "Let's play!"];
+            setBubble({ key: w.key, text: `${greet[Math.floor(Math.random() * greet.length)]} 我是 ${w.label}` });
+          };
+
+          const challengeAvailable = challenge && !daily;
+
+          return (
+            <div className="min-h-screen bg-sky-50 font-sans pb-20">
+              <Header title="交誼大廳" subtitle="點地面讓你的小鳥走過去，點頭上有 💬 的角色接受每日對話挑戰" onBack={onBack} />
+              <div className="p-3 max-w-3xl mx-auto">
+                <div
+                  ref={sceneRef}
+                  onClick={onSceneClick}
+                  className="relative w-full rounded-3xl overflow-hidden shadow-inner select-none"
+                  // isolation：讓小鳥們的 zIndex 只在大廳裡面比高低，不會蓋到上方標題列或挑戰視窗
+                  style={{ isolation: 'isolate', height: 'min(70vh, 560px)', background: 'linear-gradient(180deg,#bae6fd 0 30%,#a7f3d0 30% 31%,#86efac 31% 100%)' }}
+                >
+                  <div className="absolute left-1/2 -translate-x-1/2 top-[6%] bg-amber-700 text-amber-50 font-bold text-sm px-4 py-1.5 rounded-lg shadow border-b-4 border-amber-900">鳥嶼交誼大廳</div>
+                  <div className="absolute left-[4%] top-[14%] text-4xl pointer-events-none">🌳</div>
+                  <div className="absolute right-[5%] top-[12%] text-5xl pointer-events-none">🌳</div>
+                  <div className="absolute left-[30%] top-[45%] w-[40%] h-[30%] rounded-full bg-lime-200/60 pointer-events-none" />
+                  <div className="absolute left-[8%] bottom-[6%] text-2xl pointer-events-none">🌼</div>
+                  <div className="absolute right-[10%] bottom-[16%] text-2xl pointer-events-none">🌷</div>
+
+                  {walkers.map(w => {
+                    const isChallenger = w.kind === 'npc' && challengeAvailable && w.npc === challenge.qSpeaker;
+                    return (
+                      <div
+                        key={w.key}
+                        onClick={(e) => onWalkerClick(e, w)}
+                        className="absolute cursor-pointer"
+                        style={{
+                          left: `${w.x}%`, top: `${w.y}%`, transform: 'translate(-50%, -100%)',
+                          transition: `left ${w.dur}s linear, top ${w.dur}s linear`,
+                          zIndex: Math.round(w.y * 10),
+                        }}
+                      >
+                        <div className="relative flex flex-col items-center">
+                          {bubble && bubble.key === w.key && (
+                            <div className="absolute bottom-full mb-1 whitespace-nowrap bg-white text-gray-700 text-xs font-bold px-2.5 py-1 rounded-xl shadow max-w-[220px] truncate">{bubble.text}</div>
+                          )}
+                          {isChallenger && !(bubble && bubble.key === w.key) && (
+                            <div className="absolute bottom-full mb-1 animate-bounce bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-xl shadow whitespace-nowrap">💬 每日挑戰！</div>
+                          )}
+                          <div className={w.moving ? 'lobby-walk' : ''} style={{ transform: `scaleX(${w.dir})` }}>
+                            {w.kind === 'npc'
+                              ? <PixelSprite sprite={{ ...READING_CAST[w.npc], bg: 'transparent' }} size={46} />
+                              : <PixelAvatar equipped={w.equipped} size={w.kind === 'me' ? 50 : 42} bare />}
+                          </div>
+                          <div className={`mt-0.5 text-[10px] font-bold px-1.5 rounded-full whitespace-nowrap ${w.kind === 'me' ? 'bg-sky-500 text-white' : w.kind === 'npc' ? 'bg-orange-100 text-orange-700' : 'bg-white/80 text-gray-600'}`}>
+                            {w.kind === 'me' ? `${w.label}（你）` : w.label}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className={`mt-3 rounded-2xl p-3 text-sm font-bold flex items-center gap-2 ${challengeAvailable ? 'bg-orange-50 text-orange-700' : 'bg-white text-gray-500'}`}>
+                  <span className="text-xl">💬</span>
+                  {!challenge ? '目前沒有可以出題的課文'
+                    : challengeAvailable ? `今天的對話挑戰在 ${READING_CAST[challenge.qSpeaker].name} 那裡！點他頭上有「💬 每日挑戰」的角色，答對加 ${DAILY_POINTS} 點`
+                    : daily.correct ? '今天的對話挑戰已經答對了，明天再來！' : '今天的對話挑戰已經做過了，明天會有新題目！'}
+                  {challenge && !challengeAvailable && (
+                    <button onClick={() => setShowChallenge(true)} className="ml-auto px-3 py-1 bg-gray-100 rounded-full text-xs text-gray-600">看今天的題目</button>
+                  )}
+                </div>
+              </div>
+
+              {showChallenge && challenge && (
+                <DailyChallengeModal challenge={challenge} daily={daily} onAnswer={onAnswer} onClose={() => setShowChallenge(false)} speak={speak} />
+              )}
+            </div>
+          );
+        };
+
+        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onExit }) => {
           const [mode, setMode] = useState('menu');
 
           // 課文朗讀：目前正在唸哪一課
@@ -3326,7 +3656,7 @@
           const [socialTab, setSocialTab] = useState('wall');
           const [roster, setRoster] = useState(null); // null = 還在載入中
           useEffect(() => {
-            if (mode !== 'social' || roster !== null) return;
+            if ((mode !== 'social' && mode !== 'lobby') || roster !== null) return;
             let cancelled = false;
             db.collection('students').get().then(snap => {
               if (cancelled) return;
@@ -3913,6 +4243,20 @@
                       <Icons.ArrowLeft className="rotate-180" size={24} />
                     </button>
 
+                    <button
+                      onClick={() => setMode('lobby')}
+                      className="w-full mb-4 bg-gradient-to-r from-lime-400 to-emerald-500 p-5 rounded-2xl shadow-lg border-b-4 border-emerald-700 hover:translate-y-[-2px] transition-all flex items-center gap-4 text-white"
+                    >
+                      <span className="text-4xl">🏞️</span>
+                      <div className="text-left flex-1">
+                        <div className="font-bold text-xl">交誼大廳</div>
+                        <div className="text-emerald-50 text-sm">帶你的小鳥去散步，跟課本角色聊天</div>
+                      </div>
+                      {!(daily && daily.day === taiwanDayNumber()) && (
+                        <span className="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-pulse whitespace-nowrap">💬 今日挑戰</span>
+                      )}
+                    </button>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                       <button
                         onClick={() => setMode('shop')}
@@ -4177,6 +4521,33 @@
           }
 
           // 班級動物園 (同學大頭貼牆) + 點數排行榜，全校三到六年級互相看得到。
+          // 交誼大廳 + 每日對話挑戰
+          if (mode === 'lobby') {
+            if (roster === null) {
+              return (
+                <div className="min-h-screen bg-sky-50 font-sans">
+                  <Header title="交誼大廳" onBack={() => setMode('menu')} />
+                  <p className="text-center text-sky-400 font-bold animate-pulse py-10">大家正在走進大廳…</p>
+                </div>
+              );
+            }
+            const today = taiwanDayNumber();
+            const others = roster.filter(r => r.id !== studentId)
+              .map(r => ({ ...r, _sort: (r.className === className ? 0 : 1) + Math.random() }))
+              .sort((a, b) => a._sort - b._sort);
+            return (
+              <Lobby
+                me={{ id: studentId, englishName: englishName || studentName, equipped }}
+                others={others}
+                challenge={pickDailyChallenge(studentId, className, today)}
+                daily={daily && daily.day === today ? daily : null}
+                onAnswer={(challenge, correct, choice) => onDailyAnswer(challenge, correct, choice)}
+                onBack={() => setMode('menu')}
+                speak={speak}
+              />
+            );
+          }
+
           if (mode === 'social') {
             const selfIndex = roster ? roster.findIndex(s => s.id === studentId) : -1;
             const selfEntry = selfIndex >= 0 ? roster[selfIndex] : null;
@@ -6465,6 +6836,39 @@
             } catch (err) { logWriteError('readingProgress (唸不過紀錄)', err); }
           };
 
+          // 每日對話挑戰：答錯只記錄「今天做過了」；答對用 batch 同時寫入
+          // 「今天做過了」+ 金幣/排行榜點數 +1 + 一筆點數紀錄 (daily_第幾天)。
+          // firestore.rules 會檢查這幾樣要同時成立、而且今天還沒領過，
+          // 所以每人每天最多只拿得到 1 點。失敗時往外丟錯誤，畫面會顯示提示。
+          const onDailyAnswer = async (challenge, correct, choice) => {
+            if (!studentProfile) return;
+            const day = taiwanDayNumber();
+            const ref = db.collection('students').doc(studentProfile.id);
+            const daily = { day, correct: !!correct, id: challenge.id, choice: choice || '', answeredAt: firebase.firestore.FieldValue.serverTimestamp() };
+            try {
+              if (!correct) {
+                await ref.set({ daily }, { merge: true });
+                return;
+              }
+              const batch = db.batch();
+              batch.set(ref, {
+                daily,
+                coins: firebase.firestore.FieldValue.increment(DAILY_POINTS),
+                pointsTotal: firebase.firestore.FieldValue.increment(DAILY_POINTS),
+              }, { merge: true });
+              batch.set(ref.collection('pointLogs').doc(`daily_${day}`), {
+                delta: DAILY_POINTS,
+                reason: `💬 每日對話挑戰（${challenge.lesson}）`,
+                source: 'daily', by: '每日挑戰', day,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+              });
+              await batch.commit();
+            } catch (err) {
+              logWriteError('daily (每日對話挑戰)', err);
+              throw err;
+            }
+          };
+
           // 課文朗讀：載具偵測不到聲音時，學生可以把整課剩下的句子一次改成
           // 「請老師聽」，並記下 deviceIssue，老師後台會特別標示。
           const onReadingFlagAll = async (lessonId, lineKeys) => {
@@ -6799,6 +7203,8 @@
                 onReadingLine={onReadingLine}
                 onReadingMiss={onReadingMiss}
                 onReadingFlagAll={onReadingFlagAll}
+                daily={studentProfile.daily || null}
+                onDailyAnswer={onDailyAnswer}
                 onExit={logout}
               />
             );
