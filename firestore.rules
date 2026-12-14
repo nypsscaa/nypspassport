@@ -177,5 +177,49 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // ---------------------------------------------------------------
+    // /cards/{cardId} : 鳥嶼廣場的英文小卡
+    // - 內容只有「第幾句」(phrase 0~11)，句子本身寫在 index.html 裡，
+    //   學生沒辦法自己打字，不會出現不當留言。
+    // - 寄件人 from 一定要是登入的本人，不能寄給自己，收件人要是真的學生。
+    // - 文件編號固定是「寄件人_第幾天_0/1/2」，所以每人每天最多 3 張。
+    // - 收件人、寄件人、老師看得到；收件人只能把 read 改成 true (已讀)
+    //   或刪掉自己收到的小卡；老師可以刪任何小卡。
+    // - resource == null：讓程式可以先查「今天的 3 個編號用掉了沒」(查不存在的
+    //   文件不會讀到任何資料)。
+    // ---------------------------------------------------------------
+    match /cards/{cardId} {
+      allow read: if isSignedIn() && (
+        resource == null ||
+        resource.data.to == request.auth.uid ||
+        resource.data.from == request.auth.uid ||
+        isTeacher(request.auth.uid));
+
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['from', 'to', 'phrase', 'day', 'read', 'createdAt']) &&
+        request.resource.data.from == request.auth.uid &&
+        request.resource.data.to is string &&
+        request.resource.data.to != request.auth.uid &&
+        exists(/databases/$(database)/documents/students/$(request.resource.data.to)) &&
+        request.resource.data.phrase is int &&
+        request.resource.data.phrase >= 0 &&
+        request.resource.data.phrase <= 11 &&
+        request.resource.data.day == taiwanDay() &&
+        request.resource.data.read == false &&
+        cardId in [
+          request.auth.uid + '_' + string(taiwanDay()) + '_0',
+          request.auth.uid + '_' + string(taiwanDay()) + '_1',
+          request.auth.uid + '_' + string(taiwanDay()) + '_2'
+        ];
+
+      allow update: if isSignedIn() &&
+        resource.data.to == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+        request.resource.data.read == true;
+
+      allow delete: if isTeacher(request.auth.uid) ||
+        (isSignedIn() && resource.data.to == request.auth.uid);
+    }
   }
 }

@@ -131,6 +131,15 @@
         /* 交誼大廳：小鳥走路時一跳一跳 */
         @keyframes lobby-hop { 0%, 100% { margin-top: 0; } 50% { margin-top: -4px; } }
         .lobby-walk { animation: lobby-hop 0.35s ease-in-out infinite; }
+        /* 鳥嶼廣場：小鳥的動作 */
+        @keyframes emote-wave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+        @keyframes emote-dance { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-15deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-6px) rotate(15deg); } }
+        @keyframes emote-jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-18px); } 60% { transform: translateY(-18px); } }
+        @keyframes emote-sleep { 0%, 100% { transform: scaleY(1); opacity: 1; } 50% { transform: scaleY(0.92); opacity: 0.75; } }
+        .emote-wave { animation: emote-wave 0.5s ease-in-out infinite; transform-origin: bottom center; }
+        .emote-dance { animation: emote-dance 0.6s ease-in-out infinite; transform-origin: bottom center; }
+        .emote-jump { animation: emote-jump 0.6s ease-out infinite; }
+        .emote-sleep { animation: emote-sleep 1.4s ease-in-out infinite; transform-origin: bottom center; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 select-none">
@@ -810,6 +819,216 @@
             "of..................fo","......................","......................",
             "......................","......................","......................",
             "......................","......................","......................",
+            "......................",
+          ] },
+          { id: "round", slot: "face", name: "圓框學霸眼鏡", desc: "戴上去，英文單字背得特別快（大概）", price: 20, palette: {"k": "#1f2937"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......kk......kk......",
+            ".....k..kkkkkk..k.....",
+            ".....k..k....k..k.....",
+            "......kk......kk......",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "heart", slot: "face", name: "愛心眼鏡", desc: "看誰都冒出小愛心", price: 25, palette: {"p": "#f472b6", "w": "#fce7f3", "d": "#be185d"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            ".....p.p......p.p.....",
+            "....pwpppddddpwppp....",
+            ".....ppp......ppp.....",
+            "......p........p......",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "star", slot: "face", name: "星星派對眼鏡", desc: "派對主角就是你！", price: 30, palette: {"y": "#facc15", "o": "#ea580c"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......y........y......",
+            ".....yyy......yyy.....",
+            "....yyoyyooooyyoyy....",
+            ".....yyy......yyy.....",
+            ".....y.y......y.y.....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "3d", slot: "face", name: "3D 立體眼鏡", desc: "看課本都變成 3D 電影", price: 30, palette: {"w": "#f8fafc", "r": "#ef4444", "b": "#3b82f6"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            ".....wwwwwwwwwwww.....",
+            ".....wrrrwwwwbbbw.....",
+            ".....wrrrwwwwbbbw.....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "monocle", slot: "face", name: "紳士單片眼鏡", desc: "優雅地推一下眼鏡：「嗯哼。」", price: 35, palette: {"g": "#d4a017"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "..............gg......",
+            ".............g..g.....",
+            ".............g..g.....",
+            "..............gg......",
+            "................g.....",
+            ".................g....",
+            "................g.....",
+            ".................g....",
+            "................g.....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "goggles", slot: "face", name: "潛水蛙鏡", desc: "隨時準備跳進鳥嶼的大海", price: 35, palette: {"o": "#f97316", "l": "#a5f3fc", "k": "#334155", "s": "#ffffff"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "....oooooooooooooo....",
+            "..kkolslloooolsllokk..",
+            "..kkolllloooollllokk..",
+            "....oooooooooooooo....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+          ] },
+          { id: "mask", slot: "face", name: "英雄眼罩", desc: "神秘的英語英雄，真實身分是…你！", price: 40, palette: {"k": "#111827"}, rows: [
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "....kkkkk....kkkkk....",
+            "..kkkk..kkkkkk..kkk...",
+            ".k.kkk..kkkkkk..kk.k..",
+            "....kkkkk....kkkkk....",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
+            "......................",
             "......................",
           ] },
           { id: "chain", slot: "neck", name: "閃亮金項鍊", desc: "走路會發出叮叮噹噹的聲音（想像一下）", price: 35, palette: {"y": "#eab308", "m": "#facc15"}, rows: [
@@ -3457,8 +3676,8 @@
                 <div className="flex items-center gap-3 mb-3">
                   <PixelSprite sprite={cast} size={52} />
                   <div className="flex-1">
-                    <div className="text-xs font-bold text-orange-500">💬 每日對話挑戰</div>
-                    <div className="font-bold text-gray-700">{cast.name} 問你：</div>
+                    <div className="text-xs font-bold text-orange-500">💬 Daily Challenge 每日對話挑戰</div>
+                    <div className="font-bold text-gray-700">{cast.name} asks you:</div>
                   </div>
                   <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600"><Icons.X size={20} /></button>
                 </div>
@@ -3467,11 +3686,11 @@
                   {showZh && <div className="text-sm text-gray-400 mt-1">{challenge.qZh}</div>}
                 </div>
                 <div className="flex gap-2 mb-4">
-                  <button onClick={() => speak(challenge.q)} className="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-full text-xs font-bold">🔊 聽一次</button>
-                  <button onClick={() => speak(challenge.q, READING_SLOW_RATE)} className="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-full text-xs font-bold">🐢 慢慢聽</button>
-                  <button onClick={() => setShowZh(v => !v)} className="px-3 py-1.5 bg-gray-100 text-gray-500 rounded-full text-xs font-bold">{showZh ? '隱藏中文' : '看中文提示'}</button>
+                  <button onClick={() => speak(challenge.q)} className="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-full text-xs font-bold">🔊 Listen</button>
+                  <button onClick={() => speak(challenge.q, READING_SLOW_RATE)} className="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-full text-xs font-bold">🐢 Slow</button>
+                  <button onClick={() => setShowZh(v => !v)} className="px-3 py-1.5 bg-gray-100 text-gray-500 rounded-full text-xs font-bold">{showZh ? 'Hide 中文' : '中文 Hint'}</button>
                 </div>
-                <div className="text-sm font-bold text-gray-500 mb-2">{answered ? '正確的回答是：' : '選出最適合的回答（只有一次機會喔）：'}</div>
+                <div className="text-sm font-bold text-gray-500 mb-2">{answered ? 'The answer is: 正確的回答是' : 'Choose the best answer. 選出最適合的回答（只有一次機會）'}</div>
                 <div className="space-y-2">
                   {challenge.options.map(opt => {
                     const isAnswer = opt === challenge.a;
@@ -3491,8 +3710,8 @@
                 {answered && (
                   <div className={`mt-4 rounded-xl p-3 text-center font-bold ${correct ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}`}>
                     {correct
-                      ? (justAnswered ? `🎉 答對了！+${DAILY_POINTS} 點、+${DAILY_POINTS} 枚金幣` : '今天已經答對囉！明天再來找我聊天吧 👋')
-                      : (justAnswered ? '這次沒答對，沒關係！明天會有新的題目 💪' : '今天已經挑戰過了，明天會有新的題目 💪')}
+                      ? (justAnswered ? `🎉 Correct! +${DAILY_POINTS} point, +${DAILY_POINTS} coin 答對了！` : 'You got it today! See you tomorrow 👋 今天已經答對囉')
+                      : (justAnswered ? 'Nice try! See you tomorrow 💪 明天會有新題目' : 'Try again tomorrow 💪 今天已經挑戰過了')}
                     <div className="text-xs font-normal text-gray-500 mt-1">{challenge.aZh}（出自 {challenge.lesson} 課文）</div>
                   </div>
                 )}
@@ -3503,20 +3722,163 @@
           );
         };
 
-        const Lobby = ({ me, others, challenge, daily, onAnswer, onBack, speak }) => {
+        // =================================================================
+        // 鳥嶼廣場 (Bird Island Plaza)：交誼大廳 + 好朋友 + 排行榜 + 英文小卡
+        // 互動功能都用英文呈現 (旁邊附小小的中文提示)，讓學生在玩的時候順便
+        // 接觸生活英語：
+        // - 自己的小鳥可以做動作 (Wave / Dance / Jump / Sleep / Laugh)
+        // - 點同學的小鳥：Say Hi、High Five、Send a Card
+        // - Word of the Day：廣場告示牌每天換一個單字，點一下聽發音
+        // - 英文小卡 (Cards)：只能從老師設定好的句子裡挑 (沒有自由打字，不會有
+        //   不當留言)，每人每天最多寄 3 張，寄件人一定是本人 (資料庫規則檢查)
+        // =================================================================
+        const CARD_PHRASES = [
+          { en: 'Hi! Nice to meet you!', zh: '嗨！很高興認識你！', icon: '👋', color: '#e0f2fe' },
+          { en: 'Good job!', zh: '做得好！', icon: '👍', color: '#dcfce7' },
+          { en: 'You are so cool!', zh: '你好酷！', icon: '😎', color: '#ede9fe' },
+          { en: 'Thank you!', zh: '謝謝你！', icon: '🙏', color: '#fef9c3' },
+          { en: "Let's play together!", zh: '我們一起玩吧！', icon: '⚽', color: '#ffedd5' },
+          { en: 'Have a nice day!', zh: '祝你有美好的一天！', icon: '🌞', color: '#fef3c7' },
+          { en: 'You are my good friend.', zh: '你是我的好朋友。', icon: '🤝', color: '#fce7f3' },
+          { en: 'I like your outfit!', zh: '我喜歡你的穿搭！', icon: '👕', color: '#e0e7ff' },
+          { en: 'Keep going! You can do it!', zh: '繼續加油！你做得到！', icon: '💪', color: '#fee2e2' },
+          { en: 'Happy birthday!', zh: '生日快樂！', icon: '🎂', color: '#fdf2f8' },
+          { en: 'See you at school!', zh: '學校見！', icon: '🏫', color: '#ecfccb' },
+          { en: "Let's study English together!", zh: '一起學英文吧！', icon: '📚', color: '#cffafe' },
+        ];
+        const CARDS_PER_DAY = 3;
+
+        const EMOTES = [
+          { id: 'wave', icon: '👋', en: 'Wave', zh: '揮手', say: 'Hello, everyone!', anim: 'emote-wave' },
+          { id: 'dance', icon: '💃', en: 'Dance', zh: '跳舞', say: "Let's dance!", anim: 'emote-dance' },
+          { id: 'jump', icon: '⬆️', en: 'Jump', zh: '跳跳', say: 'Jump! Jump!', anim: 'emote-jump' },
+          { id: 'sleep', icon: '😴', en: 'Sleep', zh: '睡覺', say: 'Zzz... I am sleepy.', anim: 'emote-sleep' },
+          { id: 'laugh', icon: '😂', en: 'Laugh', zh: '大笑', say: 'Ha ha ha! So funny!', anim: 'emote-jump' },
+        ];
+
+        // 每日單字：同一天、同一個年級大家看到的都一樣 (只挑單字，不挑句子)
+        const GRADE_KEY_BY_CLASS = { '三年級': 'Grade 3', '四年級': 'Grade 4', '五年級': 'Grade 5', '六年級': 'Grade 6' };
+        const pickWordOfDay = (className, day) => {
+          const gk = GRADE_KEY_BY_CLASS[className];
+          const pool = [];
+          Object.keys(curriculumData).forEach(g => {
+            if (gk && curriculumData[gk] && g !== gk) return;
+            Object.values(curriculumData[g]).forEach(items => items.forEach(it => { if (it.en && !it.en.includes(' ')) pool.push(it); }));
+          });
+          if (!pool.length) return null;
+          const rand = seededRandom(`word|${gk || 'all'}|${day}`);
+          return pool[Math.floor(rand() * pool.length)];
+        };
+
+        const cardTimeLabel = (ts) => {
+          if (!ts || typeof ts.toDate !== 'function') return 'Just now';
+          const d = ts.toDate();
+          const day = taiwanDayNumber(d.getTime());
+          const today = taiwanDayNumber();
+          if (day === today) return 'Today';
+          if (day === today - 1) return 'Yesterday';
+          return `${d.getMonth() + 1}/${d.getDate()}`;
+        };
+
+        // 寄英文小卡的視窗
+        const SendCardModal = ({ friend, cardsLeft, onSend, onClose }) => {
+          const [picked, setPicked] = useState(null);
+          const [status, setStatus] = useState('idle'); // idle | sending | sent | error
+          const [error, setError] = useState('');
+          const send = async () => {
+            if (picked === null || status === 'sending') return;
+            setStatus('sending');
+            setError('');
+            try {
+              await onSend(friend.id, picked);
+              setStatus('sent');
+            } catch (e) {
+              setStatus('error');
+              setError(e && e.code === 'limit' ? `You can send ${CARDS_PER_DAY} cards a day. 今天的小卡已經寄完了，明天再寄吧！`
+                : e && e.code === 'permission-denied' ? '寄送失敗：可能是 iPad 的日期時間不對 (請開啟「自動設定」)'
+                : '寄送失敗，請確認網路連線後再試一次');
+            }
+          };
+          return (
+            <div className="fixed inset-0 z-[100] bg-black/40 flex items-end sm:items-center justify-center p-3" onClick={onClose}>
+              <div className="bg-white rounded-3xl p-5 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-3 mb-3">
+                  <PixelAvatar equipped={friend.equipped} size={48} />
+                  <div className="flex-1">
+                    <div className="font-bold text-gray-800">💌 Send a card to {friend.englishName}</div>
+                    <div className="text-xs text-gray-400">寄一張英文小卡給 {friend.englishName} · Cards left today: {cardsLeft === null ? '…' : cardsLeft}</div>
+                  </div>
+                  <button onClick={onClose} className="p-2 text-gray-400"><Icons.X size={20} /></button>
+                </div>
+                {status === 'sent' ? (
+                  <div className="text-center py-6">
+                    <div className="text-5xl mb-2">📮</div>
+                    <div className="font-bold text-green-600 text-lg">Sent! 寄出去了！</div>
+                    <div className="text-sm text-gray-500 mt-1">{friend.englishName} will see your card in the Mailbox.</div>
+                    <button onClick={onClose} className="mt-4 px-6 py-2 bg-sky-500 text-white rounded-full font-bold">OK</button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="text-sm font-bold text-gray-500 mb-2">Choose a message 選一句話：</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {CARD_PHRASES.map((c, i) => (
+                        <button key={i} onClick={() => setPicked(i)}
+                          className={`text-left rounded-xl p-2.5 border-2 transition-colors ${picked === i ? 'border-sky-500' : 'border-transparent'}`}
+                          style={{ background: c.color }}>
+                          <div className="text-sm font-bold text-gray-800">{c.icon} {c.en}</div>
+                          <div className="text-[11px] text-gray-500">{c.zh}</div>
+                        </button>
+                      ))}
+                    </div>
+                    <button onClick={send} disabled={picked === null || status === 'sending' || cardsLeft === 0}
+                      className="mt-4 w-full py-3 bg-sky-500 text-white rounded-full font-bold disabled:opacity-40">
+                      {status === 'sending' ? 'Sending… 寄送中' : cardsLeft === 0 ? 'No cards left today 今天寄完了' : 'Send 寄出'}
+                    </button>
+                    {error && <div className="mt-2 text-center text-sm font-bold text-red-500">{error}</div>}
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        const Plaza = ({ tab, setTab, me, roster, className, challenge, daily, onAnswer, cards, onSendCard, getCardsLeft, onMarkCardsRead, onBack, speak }) => {
           const sceneRef = useRef(null);
-          const [bubble, setBubble] = useState(null); // { key, text }
+          const [bubbles, setBubbles] = useState({}); // walkerKey -> text
+          const [emotes, setEmotes] = useState({});   // walkerKey -> anim class
           const [showChallenge, setShowChallenge] = useState(false);
+          const [actionFor, setActionFor] = useState(null); // 被點到的同學 (walker)
+          const [cardFor, setCardFor] = useState(null);     // 要寄小卡的同學 (roster entry)
+          const [cardsLeft, setCardsLeft] = useState(null);
+          const [wordOpen, setWordOpen] = useState(false);
+          const today = taiwanDayNumber();
+          const word = pickWordOfDay(className, today);
+          const others = roster.filter(r => r.id !== me.id);
+          const rosterById = {};
+          roster.forEach(r => { rosterById[r.id] = r; });
+
           const [walkers, setWalkers] = useState(() => {
-            const rand = seededRandom(`${me.id}|lobby|${Date.now()}`);
-            const pos = () => ({ x: 8 + rand() * 84, y: 40 + rand() * 48 });
+            const rand = seededRandom(`${me.id}|plaza|${Date.now()}`);
+            const pos = () => ({ x: 8 + rand() * 84, y: 42 + rand() * 46 });
+            const sorted = [...others].map(r => ({ r, k: (r.className === className ? 0 : 1) + rand() })).sort((a, b) => a.k - b.k).map(x => x.r);
             const npcNames = Array.from(new Set([challenge && challenge.qSpeaker, ...LOBBY_NPCS].filter(n => n && READING_CAST[n]))).slice(0, 4);
             return [
-              { key: 'me', kind: 'me', label: me.englishName || '我', equipped: me.equipped, x: 50, y: 78, dir: 1 },
-              ...others.slice(0, 10).map(o => ({ key: 's_' + o.id, kind: 'student', label: o.englishName, equipped: o.equipped, ...pos(), dir: rand() < 0.5 ? -1 : 1 })),
+              { key: 'me', kind: 'me', label: me.englishName || 'Me', x: 50, y: 80, dir: 1 },
+              ...sorted.slice(0, 10).map(o => ({ key: 's_' + o.id, kind: 'student', id: o.id, label: o.englishName, equipped: o.equipped, ...pos(), dir: rand() < 0.5 ? -1 : 1 })),
               ...npcNames.map(n => ({ key: 'n_' + n, kind: 'npc', npc: n, label: READING_CAST[n].name, ...pos(), dir: 1 })),
             ].map(w => ({ ...w, dur: 0, moving: false, arriveAt: 0 }));
           });
+
+          useEffect(() => {
+            let alive = true;
+            if (getCardsLeft) getCardsLeft().then(n => { if (alive) setCardsLeft(n); }).catch(() => { if (alive) setCardsLeft(CARDS_PER_DAY); });
+            return () => { alive = false; };
+          }, []);
+
+          // 打開 Mailbox 分頁時，把未讀小卡標成已讀
+          useEffect(() => {
+            if (tab === 'mail' && onMarkCardsRead && cards.some(c => !c.read)) onMarkCardsRead();
+          }, [tab, cards]);
 
           const moveTo = (w, nx, ny, now) => {
             const dist = Math.hypot(nx - w.x, (ny - w.y) * 0.7);
@@ -3524,113 +3886,273 @@
             return { ...w, x: nx, y: ny, dir: nx < w.x - 0.5 ? -1 : nx > w.x + 0.5 ? 1 : w.dir, dur, moving: true, arriveAt: now + dur * 1000 };
           };
 
-          // 大家每 1.2 秒有機會換一個新的目的地，慢慢走過去
           useEffect(() => {
             const t = setInterval(() => {
               const now = Date.now();
               setWalkers(ws => ws.map(w => {
                 if (w.moving) return now >= w.arriveAt ? { ...w, moving: false } : w;
                 if (w.kind === 'me' || Math.random() > 0.3) return w;
-                return moveTo(w, clampNum(w.x + Math.random() * 40 - 20, 6, 94), clampNum(w.y + Math.random() * 30 - 15, 38, 90), now);
+                return moveTo(w, clampNum(w.x + Math.random() * 40 - 20, 6, 94), clampNum(w.y + Math.random() * 30 - 15, 40, 90), now);
               }));
             }, 1200);
             return () => clearInterval(t);
           }, []);
 
-          useEffect(() => {
-            if (!bubble) return;
-            const t = setTimeout(() => setBubble(null), 3000);
-            return () => clearTimeout(t);
-          }, [bubble]);
+          const say = (key, text, ms = 3000) => {
+            setBubbles(b => ({ ...b, [key]: text }));
+            setTimeout(() => setBubbles(b => { if (b[key] !== text) return b; const c = { ...b }; delete c[key]; return c; }), ms);
+          };
+          const animate = (key, anim, ms = 2000) => {
+            setEmotes(e => ({ ...e, [key]: anim }));
+            setTimeout(() => setEmotes(e => { if (e[key] !== anim) return e; const c = { ...e }; delete c[key]; return c; }), ms);
+          };
 
           const onSceneClick = (e) => {
+            setActionFor(null);
             const rect = sceneRef.current.getBoundingClientRect();
             const nx = clampNum(((e.clientX - rect.left) / rect.width) * 100, 6, 94);
-            const ny = clampNum(((e.clientY - rect.top) / rect.height) * 100, 38, 92);
+            const ny = clampNum(((e.clientY - rect.top) / rect.height) * 100, 40, 92);
             setWalkers(ws => ws.map(w => (w.kind === 'me' ? moveTo(w, nx, ny, Date.now()) : w)));
           };
 
           const onWalkerClick = (e, w) => {
             e.stopPropagation();
-            if (w.kind === 'npc' && challenge && w.npc === challenge.qSpeaker) { setShowChallenge(true); return; }
+            if (w.kind === 'npc' && challenge && w.npc === challenge.qSpeaker && !daily) { setShowChallenge(true); return; }
             if (w.kind === 'npc') {
               const lines = [];
               READING_LESSONS.forEach(l => l.lines.forEach(line => { if (line.speaker === w.npc) lines.push(line.text); }));
-              setBubble({ key: w.key, text: lines.length ? lines[Math.floor(Math.random() * lines.length)] : 'Hello!' });
+              const text = lines.length ? lines[Math.floor(Math.random() * lines.length)] : 'Hello!';
+              say(w.key, text, 3500);
               return;
             }
-            if (w.kind === 'me') { setBubble({ key: w.key, text: "That's me!" }); return; }
-            const greet = ['Hi!', 'Hello!', 'Nice to meet you!', 'How are you?', "Let's play!"];
-            setBubble({ key: w.key, text: `${greet[Math.floor(Math.random() * greet.length)]} 我是 ${w.label}` });
+            if (w.kind === 'me') { say('me', "That's me! 這是我"); return; }
+            setActionFor(w);
           };
 
+          const doEmote = (em) => {
+            say('me', em.say, 2500);
+            animate('me', em.anim, 2000);
+          };
+
+          const sayHi = (w) => {
+            setActionFor(null);
+            say('me', `Hi, ${w.label}!`, 2500);
+            setTimeout(() => say(w.key, `Hi, ${me.englishName || 'friend'}! 😊`, 2500), 900);
+          };
+          const highFive = (w) => {
+            setActionFor(null);
+            // 自己走到同學旁邊，一起跳一下
+            setWalkers(ws => ws.map(x => (x.kind === 'me' ? moveTo(x, clampNum(w.x + (w.x > 50 ? -8 : 8), 6, 94), w.y, Date.now()) : x)));
+            setTimeout(() => {
+              say('me', 'High five! ✋', 2000); say(w.key, 'Yeah! ✋', 2000);
+              animate('me', 'emote-jump', 1200); animate(w.key, 'emote-jump', 1200);
+            }, 1500);
+          };
+
+          const sendCard = async (toId, phraseIndex) => {
+            await onSendCard(toId, phraseIndex);
+            setCardsLeft(n => (n === null ? null : Math.max(0, n - 1)));
+          };
+
+          const unread = cards.filter(c => !c.read).length;
           const challengeAvailable = challenge && !daily;
+
+          // 排行榜：只公開前三名 + 自己
+          const selfIndex = roster.findIndex(s => s.id === me.id);
+          const selfEntry = selfIndex >= 0 ? roster[selfIndex] : null;
+          const medals = ['🥇', '🥈', '🥉'];
+
+          const TABS = [
+            { key: 'plaza', icon: '🏞️', en: 'Plaza', zh: '廣場' },
+            { key: 'friends', icon: '🐦', en: 'Friends', zh: '好朋友' },
+            { key: 'ranking', icon: '🏆', en: 'Ranking', zh: '排行榜' },
+            { key: 'mail', icon: '💌', en: 'Mailbox', zh: '小卡', badge: unread },
+          ];
 
           return (
             <div className="min-h-screen bg-sky-50 font-sans pb-20">
-              <Header title="交誼大廳" subtitle="點地面讓你的小鳥走過去，點頭上有 💬 的角色接受每日對話挑戰" onBack={onBack} />
+              <Header title="Bird Island Plaza 鳥嶼廣場" subtitle="Walk around, say hi, and send English cards to your friends!" onBack={onBack} />
               <div className="p-3 max-w-3xl mx-auto">
-                <div
-                  ref={sceneRef}
-                  onClick={onSceneClick}
-                  className="relative w-full rounded-3xl overflow-hidden shadow-inner select-none"
-                  // isolation：讓小鳥們的 zIndex 只在大廳裡面比高低，不會蓋到上方標題列或挑戰視窗
-                  style={{ isolation: 'isolate', height: 'min(70vh, 560px)', background: 'linear-gradient(180deg,#bae6fd 0 30%,#a7f3d0 30% 31%,#86efac 31% 100%)' }}
-                >
-                  <div className="absolute left-1/2 -translate-x-1/2 top-[6%] bg-amber-700 text-amber-50 font-bold text-sm px-4 py-1.5 rounded-lg shadow border-b-4 border-amber-900">鳥嶼交誼大廳</div>
-                  <div className="absolute left-[4%] top-[14%] text-4xl pointer-events-none">🌳</div>
-                  <div className="absolute right-[5%] top-[12%] text-5xl pointer-events-none">🌳</div>
-                  <div className="absolute left-[30%] top-[45%] w-[40%] h-[30%] rounded-full bg-lime-200/60 pointer-events-none" />
-                  <div className="absolute left-[8%] bottom-[6%] text-2xl pointer-events-none">🌼</div>
-                  <div className="absolute right-[10%] bottom-[16%] text-2xl pointer-events-none">🌷</div>
+                <div className="grid grid-cols-4 gap-1.5 mb-3">
+                  {TABS.map(t => (
+                    <button key={t.key} onClick={() => setTab(t.key)}
+                      className={`relative rounded-xl py-2 font-bold transition-colors ${tab === t.key ? 'bg-sky-500 text-white shadow' : 'bg-white text-gray-500'}`}>
+                      <div className="text-sm">{t.icon} {t.en}</div>
+                      <div className={`text-[10px] ${tab === t.key ? 'text-sky-100' : 'text-gray-400'}`}>{t.zh}</div>
+                      {t.badge > 0 && <span className="absolute -top-1.5 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">{t.badge}</span>}
+                    </button>
+                  ))}
+                </div>
 
-                  {walkers.map(w => {
-                    const isChallenger = w.kind === 'npc' && challengeAvailable && w.npc === challenge.qSpeaker;
-                    return (
-                      <div
-                        key={w.key}
-                        onClick={(e) => onWalkerClick(e, w)}
-                        className="absolute cursor-pointer"
-                        style={{
-                          left: `${w.x}%`, top: `${w.y}%`, transform: 'translate(-50%, -100%)',
-                          transition: `left ${w.dur}s linear, top ${w.dur}s linear`,
-                          zIndex: Math.round(w.y * 10),
-                        }}
-                      >
-                        <div className="relative flex flex-col items-center">
-                          {bubble && bubble.key === w.key && (
-                            <div className="absolute bottom-full mb-1 whitespace-nowrap bg-white text-gray-700 text-xs font-bold px-2.5 py-1 rounded-xl shadow max-w-[220px] truncate">{bubble.text}</div>
-                          )}
-                          {isChallenger && !(bubble && bubble.key === w.key) && (
-                            <div className="absolute bottom-full mb-1 animate-bounce bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-xl shadow whitespace-nowrap">💬 每日挑戰！</div>
-                          )}
-                          <div className={w.moving ? 'lobby-walk' : ''} style={{ transform: `scaleX(${w.dir})` }}>
-                            {w.kind === 'npc'
-                              ? <PixelSprite sprite={{ ...READING_CAST[w.npc], bg: 'transparent' }} size={46} />
-                              : <PixelAvatar equipped={w.equipped} size={w.kind === 'me' ? 50 : 42} bare />}
+                {tab === 'plaza' && (
+                  <>
+                    <div
+                      ref={sceneRef}
+                      onClick={onSceneClick}
+                      className="relative w-full rounded-3xl overflow-hidden shadow-inner select-none"
+                      // isolation：讓小鳥們的 zIndex 只在廣場裡面比高低，不會蓋到標題列或彈出視窗
+                      style={{ isolation: 'isolate', height: 'min(62vh, 520px)', background: 'linear-gradient(180deg,#bae6fd 0 30%,#a7f3d0 30% 31%,#86efac 31% 100%)' }}
+                    >
+                      <div className="absolute left-1/2 -translate-x-1/2 top-[5%] bg-amber-700 text-amber-50 font-bold text-sm px-4 py-1.5 rounded-lg shadow border-b-4 border-amber-900 pointer-events-none">Bird Island Plaza</div>
+                      {word && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setWordOpen(v => !v); speak(word.en); }}
+                          className="absolute left-[4%] top-[13%] bg-white/90 rounded-xl shadow px-3 py-1.5 text-left border-2 border-amber-300"
+                          style={{ zIndex: 5 }}
+                        >
+                          <div className="text-[10px] font-bold text-amber-600">⭐ Word of the Day</div>
+                          <div className="text-base font-black text-gray-800">{word.en} 🔊</div>
+                          {wordOpen && <div className="text-xs text-gray-500">{word.zh}</div>}
+                        </button>
+                      )}
+                      <div className="absolute right-[5%] top-[12%] text-5xl pointer-events-none">🌳</div>
+                      <div className="absolute left-[30%] top-[47%] w-[40%] h-[28%] rounded-full bg-lime-200/60 pointer-events-none" />
+                      <div className="absolute left-[8%] bottom-[6%] text-2xl pointer-events-none">🌼</div>
+                      <div className="absolute right-[10%] bottom-[16%] text-2xl pointer-events-none">🌷</div>
+
+                      {walkers.map(w => {
+                        const isChallenger = w.kind === 'npc' && challengeAvailable && w.npc === challenge.qSpeaker;
+                        const bubble = bubbles[w.key];
+                        return (
+                          <div key={w.key} onClick={(e) => onWalkerClick(e, w)} className="absolute cursor-pointer"
+                            style={{ left: `${w.x}%`, top: `${w.y}%`, transform: 'translate(-50%, -100%)', transition: `left ${w.dur}s linear, top ${w.dur}s linear`, zIndex: 10 + Math.round(w.y * 10) }}>
+                            <div className="relative flex flex-col items-center">
+                              {bubble && (
+                                <div className="absolute bottom-full mb-1 whitespace-nowrap bg-white text-gray-700 text-xs font-bold px-2.5 py-1 rounded-xl shadow max-w-[240px] truncate">{bubble}</div>
+                              )}
+                              {isChallenger && !bubble && (
+                                <div className="absolute bottom-full mb-1 animate-bounce bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-xl shadow whitespace-nowrap">💬 Daily Challenge!</div>
+                              )}
+                              <div className={emotes[w.key] || ''}>
+                                <div className={w.moving ? 'lobby-walk' : ''} style={{ transform: `scaleX(${w.dir})` }}>
+                                  {w.kind === 'npc'
+                                    ? <PixelSprite sprite={{ ...READING_CAST[w.npc], bg: 'transparent' }} size={46} />
+                                    : <PixelAvatar equipped={w.kind === 'me' ? me.equipped : w.equipped} size={w.kind === 'me' ? 50 : 42} bare />}
+                                </div>
+                              </div>
+                              <div className={`mt-0.5 text-[10px] font-bold px-1.5 rounded-full whitespace-nowrap ${w.kind === 'me' ? 'bg-sky-500 text-white' : w.kind === 'npc' ? 'bg-orange-100 text-orange-700' : 'bg-white/80 text-gray-600'}`}>
+                                {w.kind === 'me' ? `${w.label} (You)` : w.label}
+                              </div>
+                              {actionFor && actionFor.key === w.key && (
+                                <div className="absolute top-full mt-1 bg-white rounded-2xl shadow-xl p-1.5 flex flex-col gap-1 z-10 min-w-[150px]" onClick={e => e.stopPropagation()}>
+                                  <button onClick={() => sayHi(w)} className="text-left px-3 py-1.5 rounded-xl hover:bg-sky-50 text-sm font-bold text-gray-700">👋 Say Hi <span className="text-[10px] text-gray-400">打招呼</span></button>
+                                  <button onClick={() => highFive(w)} className="text-left px-3 py-1.5 rounded-xl hover:bg-sky-50 text-sm font-bold text-gray-700">✋ High Five <span className="text-[10px] text-gray-400">擊掌</span></button>
+                                  <button onClick={() => { setActionFor(null); setCardFor(rosterById[w.id]); }} className="text-left px-3 py-1.5 rounded-xl hover:bg-sky-50 text-sm font-bold text-gray-700">💌 Send a Card <span className="text-[10px] text-gray-400">寄小卡</span></button>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <div className={`mt-0.5 text-[10px] font-bold px-1.5 rounded-full whitespace-nowrap ${w.kind === 'me' ? 'bg-sky-500 text-white' : w.kind === 'npc' ? 'bg-orange-100 text-orange-700' : 'bg-white/80 text-gray-600'}`}>
-                            {w.kind === 'me' ? `${w.label}（你）` : w.label}
-                          </div>
-                        </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-3 bg-white rounded-2xl p-2.5 shadow-sm">
+                      <div className="text-xs font-bold text-gray-400 mb-1.5 px-1">Your bird can… 讓你的小鳥做動作：</div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {EMOTES.map(em => (
+                          <button key={em.id} onClick={() => doEmote(em)} className="rounded-xl bg-sky-50 hover:bg-sky-100 py-2">
+                            <div className="text-xl">{em.icon}</div>
+                            <div className="text-xs font-bold text-gray-700">{em.en}</div>
+                            <div className="text-[10px] text-gray-400">{em.zh}</div>
+                          </button>
+                        ))}
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
 
-                <div className={`mt-3 rounded-2xl p-3 text-sm font-bold flex items-center gap-2 ${challengeAvailable ? 'bg-orange-50 text-orange-700' : 'bg-white text-gray-500'}`}>
-                  <span className="text-xl">💬</span>
-                  {!challenge ? '目前沒有可以出題的課文'
-                    : challengeAvailable ? `今天的對話挑戰在 ${READING_CAST[challenge.qSpeaker].name} 那裡！點他頭上有「💬 每日挑戰」的角色，答對加 ${DAILY_POINTS} 點`
-                    : daily.correct ? '今天的對話挑戰已經答對了，明天再來！' : '今天的對話挑戰已經做過了，明天會有新題目！'}
-                  {challenge && !challengeAvailable && (
-                    <button onClick={() => setShowChallenge(true)} className="ml-auto px-3 py-1 bg-gray-100 rounded-full text-xs text-gray-600">看今天的題目</button>
-                  )}
-                </div>
+                    <div className={`mt-3 rounded-2xl p-3 text-sm font-bold flex items-center gap-2 ${challengeAvailable ? 'bg-orange-50 text-orange-700' : 'bg-white text-gray-500'}`}>
+                      <span className="text-xl">💬</span>
+                      <div className="flex-1">
+                        {!challenge ? 'No challenge today. 今天沒有題目'
+                          : challengeAvailable ? <>Daily Challenge: find <b>{READING_CAST[challenge.qSpeaker].name}</b> and answer the question! (+{DAILY_POINTS} point)<div className="text-xs font-normal">去找頭上有「💬 Daily Challenge!」的角色，答對加 {DAILY_POINTS} 點</div></>
+                          : daily.correct ? <>Great job! See you tomorrow.<div className="text-xs font-normal">今天的挑戰答對了，明天再來！</div></>
+                          : <>Try again tomorrow!<div className="text-xs font-normal">今天的挑戰做過了，明天會有新題目</div></>}
+                      </div>
+                      {challenge && !challengeAvailable && (
+                        <button onClick={() => setShowChallenge(true)} className="px-3 py-1 bg-gray-100 rounded-full text-xs text-gray-600">Review</button>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {tab === 'friends' && (
+                  <div>
+                    <p className="text-xs text-gray-400 mb-3 text-center">Tap a friend to send an English card 💌 點同學可以寄英文小卡 · Cards left today: {cardsLeft === null ? '…' : cardsLeft}</p>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                      {roster.map(s => (
+                        <button key={s.id} onClick={() => s.id !== me.id && setCardFor(s)}
+                          className={`bg-white rounded-2xl p-3 flex flex-col items-center gap-1 shadow ${s.id === me.id ? 'ring-2 ring-sky-400' : 'hover:ring-2 hover:ring-pink-300'}`}>
+                          <PixelAvatar equipped={s.id === me.id ? me.equipped : s.equipped} size={56} />
+                          <div className="text-xs font-bold text-gray-700 text-center truncate w-full">{s.englishName}{s.id === me.id ? ' (You)' : ''}</div>
+                        </button>
+                      ))}
+                      {roster.length === 0 && <p className="col-span-full text-center text-gray-400 py-10">No friends yet. 目前還沒有同學的資料</p>}
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'ranking' && (
+                  <div>
+                    <p className="text-xs text-gray-400 mb-3 text-center">Top 3 + your rank 只公開前三名和你自己的名次</p>
+                    <div className="bg-white rounded-2xl shadow divide-y divide-sky-50">
+                      {roster.slice(0, 3).map((s, i) => (
+                        <div key={s.id} className={'flex items-center gap-3 p-3 ' + (s.id === me.id ? 'bg-sky-50' : '')}>
+                          <div className="w-7 text-center text-lg">{medals[i]}</div>
+                          <PixelAvatar equipped={s.id === me.id ? me.equipped : s.equipped} size={36} />
+                          <div className="flex-1 font-bold text-gray-700 truncate">{s.englishName}{s.id === me.id ? ' (You)' : ''}</div>
+                          <div className="font-bold text-sky-600">{s.pointsTotal} pts</div>
+                        </div>
+                      ))}
+                      {selfEntry && selfIndex >= 3 && (
+                        <div className="flex items-center gap-3 p-3 bg-sky-50">
+                          <div className="w-7 text-center text-sm font-bold text-sky-500">#{selfIndex + 1}</div>
+                          <PixelAvatar equipped={me.equipped} size={36} />
+                          <div className="flex-1 font-bold text-gray-700 truncate">{selfEntry.englishName} (You)</div>
+                          <div className="font-bold text-sky-600">{selfEntry.pointsTotal} pts</div>
+                        </div>
+                      )}
+                      {roster.length === 0 && <p className="text-center text-gray-400 py-10">No ranking yet. 目前還沒有排行榜資料</p>}
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'mail' && (
+                  <div>
+                    <p className="text-xs text-gray-400 mb-3 text-center">Cards from your friends 同學寄給你的英文小卡 · Tap 🔊 to listen</p>
+                    {cards.length === 0 ? (
+                      <div className="text-center py-12 text-gray-400">
+                        <div className="text-5xl mb-2">📭</div>
+                        <div className="font-bold">No cards yet.</div>
+                        <div className="text-xs">還沒有收到小卡，先寄一張給同學吧！</div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {cards.slice(0, 30).map(c => {
+                          const phrase = CARD_PHRASES[c.phrase] || CARD_PHRASES[0];
+                          const from = rosterById[c.from];
+                          return (
+                            <div key={c.id} className="rounded-2xl p-3 flex items-center gap-3 shadow-sm" style={{ background: phrase.color }}>
+                              {from ? <PixelAvatar equipped={from.equipped} size={44} /> : <div className="w-11 h-11 rounded-xl bg-white/70 flex items-center justify-center text-xl">🐦</div>}
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs text-gray-500">From <b>{from ? from.englishName : 'a friend'}</b> · {cardTimeLabel(c.createdAt)}{!c.read && <span className="ml-1 text-red-500 font-bold">NEW</span>}</div>
+                                <div className="font-bold text-gray-800">{phrase.icon} {phrase.en}</div>
+                                <div className="text-[11px] text-gray-500">{phrase.zh}</div>
+                              </div>
+                              <button onClick={() => speak(phrase.en)} className="p-2 bg-white/70 rounded-full text-sm">🔊</button>
+                              {from && <button onClick={() => setCardFor(from)} className="px-2.5 py-1.5 bg-white/80 rounded-full text-xs font-bold text-sky-600">Reply</button>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {showChallenge && challenge && (
                 <DailyChallengeModal challenge={challenge} daily={daily} onAnswer={onAnswer} onClose={() => setShowChallenge(false)} speak={speak} />
+              )}
+              {cardFor && (
+                <SendCardModal friend={cardFor} cardsLeft={cardsLeft} onSend={sendCard} onClose={() => setCardFor(null)} />
               )}
             </div>
           );
@@ -3670,7 +4192,7 @@
           leaveNoticeRoot.render(<LeaveNotice count={count} onClose={() => leaveNoticeRoot.render(null)} />);
         };
 
-        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onFocusLeave, onExit }) => {
+        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onFocusLeave, cards, onSendCard, getCardsLeft, onMarkCardsRead, onExit }) => {
           const [mode, setMode] = useState('menu');
 
           // 課文朗讀：目前正在唸哪一課
@@ -3685,12 +4207,12 @@
             if (mode === 'shop') setTryOn(normalizeEquipped(equipped));
           }, [mode]);
 
-          // 班級動物園 + 點數排行榜：進來這個畫面時才讀一次全校學生資料
+          // 鳥嶼廣場 (好朋友/排行榜/交誼大廳)：進來這個畫面時才讀一次全校學生資料
           // (名字、造型、累積點數)，兩個頁籤共用同一份資料，不用各讀一次。
-          const [socialTab, setSocialTab] = useState('wall');
+          const [plazaTab, setPlazaTab] = useState('plaza');
           const [roster, setRoster] = useState(null); // null = 還在載入中
           useEffect(() => {
-            if ((mode !== 'social' && mode !== 'lobby') || roster !== null) return;
+            if (mode !== 'plaza' || roster !== null) return;
             let cancelled = false;
             db.collection('students').get().then(snap => {
               if (cancelled) return;
@@ -4357,41 +4879,34 @@
                     </button>
 
                     <button
-                      onClick={() => setMode('lobby')}
+                      onClick={() => { setPlazaTab((cards || []).some(c => !c.read) ? 'mail' : 'plaza'); setMode('plaza'); }}
                       className="w-full mb-4 bg-gradient-to-r from-lime-400 to-emerald-500 p-5 rounded-2xl shadow-lg border-b-4 border-emerald-700 hover:translate-y-[-2px] transition-all flex items-center gap-4 text-white"
                     >
                       <span className="text-4xl">🏞️</span>
                       <div className="text-left flex-1">
-                        <div className="font-bold text-xl">交誼大廳</div>
-                        <div className="text-emerald-50 text-sm">帶你的小鳥去散步，跟課本角色聊天</div>
+                        <div className="font-bold text-xl">Bird Island Plaza 鳥嶼廣場</div>
+                        <div className="text-emerald-50 text-sm">散步、跟同學打招呼、寄英文小卡、看排行榜</div>
                       </div>
-                      {!(daily && daily.day === taiwanDayNumber()) && (
-                        <span className="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-pulse whitespace-nowrap">💬 今日挑戰</span>
-                      )}
+                      <div className="flex flex-col items-end gap-1">
+                        {!(daily && daily.day === taiwanDayNumber()) && (
+                          <span className="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-pulse whitespace-nowrap">💬 Daily</span>
+                        )}
+                        {(cards || []).some(c => !c.read) && (
+                          <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">💌 {(cards || []).filter(c => !c.read).length} new</span>
+                        )}
+                      </div>
                     </button>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-                      <button
-                        onClick={() => setMode('shop')}
-                        className="bg-gradient-to-r from-amber-400 to-pink-400 p-5 rounded-2xl shadow-lg border-b-4 border-pink-600 hover:translate-y-[-2px] transition-all flex items-center gap-4 text-white"
-                      >
-                        <Icons.ShoppingBag size={36} />
-                        <div className="text-left flex-1">
-                          <div className="font-bold text-lg">衣櫥商店</div>
-                          <div className="text-pink-50 text-xs">用金幣幫小鳥換裝、買背景跟外框</div>
-                        </div>
-                      </button>
-                      <button
-                        onClick={() => setMode('social')}
-                        className="bg-gradient-to-r from-teal-400 to-sky-500 p-5 rounded-2xl shadow-lg border-b-4 border-sky-700 hover:translate-y-[-2px] transition-all flex items-center gap-4 text-white"
-                      >
-                        <Icons.Users size={36} />
-                        <div className="text-left flex-1">
-                          <div className="font-bold text-lg">鳥嶼好朋友</div>
-                          <div className="text-sky-50 text-xs">看看全校同學的造型，還有點數排行榜</div>
-                        </div>
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => setMode('shop')}
+                      className="w-full mb-8 bg-gradient-to-r from-amber-400 to-pink-400 p-5 rounded-2xl shadow-lg border-b-4 border-pink-600 hover:translate-y-[-2px] transition-all flex items-center gap-4 text-white"
+                    >
+                      <Icons.ShoppingBag size={36} />
+                      <div className="text-left flex-1">
+                        <div className="font-bold text-lg">衣櫥商店</div>
+                        <div className="text-pink-50 text-xs">用金幣幫小鳥換裝、買背景跟外框</div>
+                      </div>
+                    </button>
 
                     <h2 className="text-xl font-bold text-sky-800 mb-4 flex items-center gap-2"><Icons.BookOpen /> 課程學習 (Learn & Play)</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
@@ -4633,102 +5148,34 @@
             );
           }
 
-          // 班級動物園 (同學大頭貼牆) + 點數排行榜，全校三到六年級互相看得到。
-          // 交誼大廳 + 每日對話挑戰
-          if (mode === 'lobby') {
+          // 鳥嶼廣場：交誼大廳 + 好朋友 (全校三到六年級互相看得到) + 排行榜 + 英文小卡
+          if (mode === 'plaza') {
             if (roster === null) {
               return (
                 <div className="min-h-screen bg-sky-50 font-sans">
-                  <Header title="交誼大廳" onBack={() => setMode('menu')} />
-                  <p className="text-center text-sky-400 font-bold animate-pulse py-10">大家正在走進大廳…</p>
+                  <Header title="Bird Island Plaza 鳥嶼廣場" onBack={() => setMode('menu')} />
+                  <p className="text-center text-sky-400 font-bold animate-pulse py-10">Everyone is coming… 大家正在走進廣場…</p>
                 </div>
               );
             }
             const today = taiwanDayNumber();
-            const others = roster.filter(r => r.id !== studentId)
-              .map(r => ({ ...r, _sort: (r.className === className ? 0 : 1) + Math.random() }))
-              .sort((a, b) => a._sort - b._sort);
             return (
-              <Lobby
+              <Plaza
+                tab={plazaTab}
+                setTab={setPlazaTab}
                 me={{ id: studentId, englishName: englishName || studentName, equipped }}
-                others={others}
+                roster={roster}
+                className={className}
                 challenge={pickDailyChallenge(studentId, className, today)}
                 daily={daily && daily.day === today ? daily : null}
                 onAnswer={(challenge, correct, choice) => onDailyAnswer(challenge, correct, choice)}
+                cards={cards || []}
+                onSendCard={onSendCard}
+                getCardsLeft={getCardsLeft}
+                onMarkCardsRead={onMarkCardsRead}
                 onBack={() => setMode('menu')}
                 speak={speak}
               />
-            );
-          }
-
-          if (mode === 'social') {
-            const selfIndex = roster ? roster.findIndex(s => s.id === studentId) : -1;
-            const selfEntry = selfIndex >= 0 ? roster[selfIndex] : null;
-            const selfRank = selfIndex >= 0 ? selfIndex + 1 : null;
-            const top3 = roster ? roster.slice(0, 3) : [];
-            const medals = ['🥇', '🥈', '🥉'];
-
-            return (
-              <div className="min-h-screen bg-sky-50 font-sans pb-20">
-                <Header title="鳥嶼好朋友" subtitle="全校三到六年級都看得到喔" onBack={() => setMode('menu')} />
-                <div className="p-6 max-w-2xl mx-auto">
-                  <div className="flex gap-2 mb-6">
-                    <button
-                      onClick={() => setSocialTab('wall')}
-                      className={"flex-1 py-3 rounded-xl font-bold transition-colors " + (socialTab === 'wall' ? "bg-sky-500 text-white" : "bg-white text-gray-500")}
-                    >
-                      🐦 班級動物園
-                    </button>
-                    <button
-                      onClick={() => setSocialTab('leaderboard')}
-                      className={"flex-1 py-3 rounded-xl font-bold transition-colors " + (socialTab === 'leaderboard' ? "bg-sky-500 text-white" : "bg-white text-gray-500")}
-                    >
-                      🏆 點數排行榜
-                    </button>
-                  </div>
-
-                  {roster === null && (
-                    <p className="text-center text-sky-400 font-bold animate-pulse py-10">載入中...</p>
-                  )}
-
-                  {roster !== null && socialTab === 'wall' && (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                      {roster.map(s => (
-                        <div key={s.id} className="bg-white rounded-2xl p-3 flex flex-col items-center gap-1 shadow">
-                          <PixelAvatar equipped={s.equipped} size={56} />
-                          <div className="text-xs font-bold text-gray-700 text-center truncate w-full">{s.englishName}</div>
-                        </div>
-                      ))}
-                      {roster.length === 0 && <p className="col-span-full text-center text-gray-400 py-10">目前還沒有同學的資料</p>}
-                    </div>
-                  )}
-
-                  {roster !== null && socialTab === 'leaderboard' && (
-                    <div>
-                      <p className="text-xs text-gray-400 mb-3 text-center">只公開前三名 + 你自己的名次，其他同學的詳細排名不會被看到</p>
-                      <div className="bg-white rounded-2xl shadow divide-y divide-sky-50">
-                        {top3.map((s, i) => (
-                          <div key={s.id} className={"flex items-center gap-3 p-3 " + (s.id === studentId ? "bg-sky-50" : "")}>
-                            <div className="w-7 text-center text-lg">{medals[i]}</div>
-                            <PixelAvatar equipped={s.equipped} size={36} />
-                            <div className="flex-1 font-bold text-gray-700 truncate">{s.englishName}{s.id === studentId ? '（你）' : ''}</div>
-                            <div className="font-bold text-sky-600">{s.pointsTotal}</div>
-                          </div>
-                        ))}
-                        {selfRank !== null && selfRank > 3 && (
-                          <div className="flex items-center gap-3 p-3 bg-sky-50">
-                            <div className="w-7 text-center text-sm font-bold text-sky-500">#{selfRank}</div>
-                            <PixelAvatar equipped={selfEntry.equipped} size={36} />
-                            <div className="flex-1 font-bold text-gray-700 truncate">{selfEntry.englishName}（你）</div>
-                            <div className="font-bold text-sky-600">{selfEntry.pointsTotal}</div>
-                          </div>
-                        )}
-                        {roster.length === 0 && <p className="text-center text-gray-400 py-10">目前還沒有排行榜資料</p>}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
             );
           }
 
@@ -5851,7 +6298,7 @@
         };
 
         // --- 老師後台：班級管理 + 學生名冊 + 進度儀表板 + 加點 ---
-        const TeacherDashboard = ({ teacherName, classesList, onAddClass, onAddStudent, onStampTask, onAwardPoints, onResetPassword, onOverrideSpeak, onAddCustomWord, onMoveStudent, onStampReading, onExit }) => {
+        const TeacherDashboard = ({ teacherName, classesList, onAddClass, onAddStudent, onStampTask, onAwardPoints, onResetPassword, onOverrideSpeak, onAddCustomWord, onMoveStudent, onStampReading, onClearLeaves, onExit }) => {
           const [selectedClass, setSelectedClass] = useState(classesList[0] || '');
           const [students, setStudents] = useState([]);
           const [pointsMap, setPointsMap] = useState({});
@@ -6358,8 +6805,19 @@
                                   {(() => {
                                     const leaves = Object.values(progress).reduce((sum, p) => sum + ((p && p.leaves) || 0), 0);
                                     return leaves > 0 ? (
-                                      <span className="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full" title="在排字/拼字時切到別的分頁或 App 的次數">
+                                      <span className="text-xs font-bold text-orange-600 bg-orange-50 pl-2 pr-1 py-0.5 rounded-full flex items-center gap-1" title="在排字/拼字時切到別的分頁或 App 的次數">
                                         👀 拼字時離開頁面 {leaves} 次
+                                        <button
+                                          onClick={async () => {
+                                            if (!window.confirm(`要把 ${s.name} 的「拼字時離開頁面」次數清除歸零嗎？`)) return;
+                                            try { await onClearLeaves(s); }
+                                            catch (err) { console.error('[nypspassport] 清除離開次數失敗:', err); alert('清除失敗，請檢查網路連線後再試一次'); }
+                                          }}
+                                          className="px-1.5 py-0.5 bg-white text-orange-500 rounded-full text-[10px] font-bold hover:bg-orange-100 border border-orange-200"
+                                          title="清除這位學生的離開次數 (例如老師測試時誤觸)"
+                                        >
+                                          清除
+                                        </button>
                                       </span>
                                     ) : null;
                                   })()}
@@ -6639,6 +7097,7 @@
           const [studentProfile, setStudentProfile] = useState(null);
           const [teacherProfile, setTeacherProfile] = useState(null);
           const [totalPoints, setTotalPoints] = useState(0);
+          const [cards, setCards] = useState([]); // 收到的英文小卡
           const [classesList, setClassesList] = useState([]);
           const [loginError, setLoginError] = useState('');
           const [busy, setBusy] = useState(false);
@@ -6679,6 +7138,7 @@
                 setRole(null);
                 setStudentProfile(null);
                 setTeacherProfile(null);
+                setCards([]);
                 setAuthChecked(true);
                 return;
               }
@@ -6722,6 +7182,14 @@
                 snap.forEach(d => { sum += (d.data().delta || 0); });
                 setTotalPoints(sum);
               });
+              // 收到的英文小卡 (鳥嶼廣場的 Mailbox)
+              db.collection('cards').where('to', '==', user.uid).onSnapshot(snap => {
+                const list = [];
+                snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+                const t = (c) => (c.createdAt && typeof c.createdAt.toMillis === 'function' ? c.createdAt.toMillis() : Date.now());
+                list.sort((a, b) => t(b) - t(a));
+                setCards(list);
+              }, (err) => console.warn('[nypspassport] 讀取英文小卡失敗:', err && err.code));
               setAuthChecked(true);
             });
             return () => { unsub(); if (missingDocTimer) clearTimeout(missingDocTimer); };
@@ -7042,6 +7510,38 @@
             });
           };
 
+          // 鳥嶼廣場：英文小卡。每人每天最多 CARDS_PER_DAY 張，用固定的文件編號
+          // (寄件人_第幾天_0/1/2) 存，資料庫規則也用同樣的編號擋住第 4 張。
+          const cardIdsToday = () => {
+            const day = taiwanDayNumber();
+            return Array.from({ length: CARDS_PER_DAY }, (_, i) => `${studentProfile.id}_${day}_${i}`);
+          };
+          const getCardsLeft = async () => {
+            if (!studentProfile) return 0;
+            const snaps = await Promise.all(cardIdsToday().map(id => db.collection('cards').doc(id).get()));
+            return snaps.filter(sn => !sn.exists).length;
+          };
+          const onSendCard = async (toId, phraseIndex) => {
+            if (!studentProfile) return;
+            const ids = cardIdsToday();
+            const snaps = await Promise.all(ids.map(id => db.collection('cards').doc(id).get()));
+            const free = ids.find((id, i) => !snaps[i].exists);
+            if (!free) { const e = new Error('limit'); e.code = 'limit'; throw e; }
+            try {
+              await db.collection('cards').doc(free).set({
+                from: studentProfile.id, to: toId, phrase: phraseIndex, day: taiwanDayNumber(), read: false,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+              });
+            } catch (err) { logWriteError('cards (寄英文小卡)', err); throw err; }
+          };
+          const onMarkCardsRead = async () => {
+            const unread = cards.filter(c => !c.read);
+            if (!unread.length) return;
+            const batch = db.batch();
+            unread.forEach(c => batch.update(db.collection('cards').doc(c.id), { read: true }));
+            try { await batch.commit(); } catch (err) { logWriteError('cards (標記已讀)', err); }
+          };
+
           const teacherAddClass = (name) => {
             db.collection('config').doc('classes').set({
               names: firebase.firestore.FieldValue.arrayUnion(name)
@@ -7106,6 +7606,16 @@
           // 老師手動幫學生過「口說」關：麥克風常常誤判，學生唸給老師聽、
           // 老師確認發音沒問題之後，就用這個直接把口說關標記成通過，
           // 不用真的靠麥克風偵測，下一關 (配對) 就會跟著解鎖。
+          // 老師清除學生的「拼字時離開頁面」次數 (例如老師自己拿學生平板測試時誤觸)
+          const teacherClearLeaves = async (student) => {
+            const patch = {};
+            Object.entries(student.progress || {}).forEach(([tKey, p]) => {
+              if (p && p.leaves) patch[tKey] = { leaves: firebase.firestore.FieldValue.delete() };
+            });
+            if (!Object.keys(patch).length) return;
+            await db.collection('students').doc(student.id).set({ progress: patch }, { merge: true });
+          };
+
           const teacherOverrideSpeak = async (studentId, tKey, teacherName) => {
             const studentRef = db.collection('students').doc(studentId);
             await studentRef.set({
@@ -7305,6 +7815,7 @@
                 onAddCustomWord={teacherAddCustomWord}
                 onMoveStudent={teacherMoveStudent}
                 onStampReading={teacherStampReading}
+                onClearLeaves={teacherClearLeaves}
                 onExit={logout}
               />
             );
@@ -7331,6 +7842,10 @@
                 onBadgeEarn={onBadgeEarn}
                 onTopicStart={onTopicStart}
                 onFocusLeave={onFocusLeave}
+                cards={cards}
+                onSendCard={onSendCard}
+                getCardsLeft={getCardsLeft}
+                onMarkCardsRead={onMarkCardsRead}
                 onBuyItem={onBuyItem}
                 onEquipItem={onEquipItem}
                 readingProgress={studentProfile.readingProgress || {}}
