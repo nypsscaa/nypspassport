@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>鳥嶼國小英語學習護照v1.9</title>
+    <title>鳥嶼國小英語學習護照v2.0</title>
     
     <!--
       網路容錯保護：以下 6 個外部 script 標籤都是從外部網站載入的 (Tailwind、
@@ -1881,13 +1881,112 @@
             );
         };
 
+        // =================================================================
+        // 共用的語音辨識小幫手 (單字口說 + 課文朗讀都用這一個)
+        // 專門處理 iPad Safari 常見的毛病，降低「明明有唸卻說沒聽到」的情況：
+        // 1. 剛播完 🔊 示範發音就馬上開麥克風，iPad 的音訊會從「播放」切到
+        //    「錄音」，切換中途開麥克風很容易失敗 → 先停掉語音、等 0.3 秒再開。
+        // 2. 按下去到麥克風真的開始收音，iPad 常要 0.5~1 秒，學生一按就唸，
+        //    前面幾個字根本沒錄到 → 等麥克風真的開好了才顯示「請開始唸」，
+        //    計時也從那一刻才開始算。
+        // 3. iPad 有時候辨識到一半就結束，沒有給「最終結果」→ 開啟即時結果
+        //    (interimResults)，最後就算沒有最終結果，也拿最後聽到的內容來判斷。
+        // 4. 每次都建立新的辨識物件，不重複使用舊的 (舊物件在 iPad 上容易卡住)。
+        // 5. 麥克風 4 秒內都沒開起來就放棄，請學生再按一次，不要一直卡在「聆聽中」。
+        // onDone 會收到 { alts: [聽到的候選句子...], error: 錯誤代碼或 null }。
+        // =================================================================
+        const SPEECH_ERROR_MSG = {
+          network: '📡 網路不穩，語音辨識連不上，等一下再試試看',
+          'not-allowed': '🎤 麥克風沒有權限：請老師到 iPad「設定 > App > Safari > 麥克風」改成「允許」',
+          'service-not-allowed': '🎤 語音辨識沒有開啟：請老師到 iPad「設定 > 一般 > 鍵盤」打開「啟用聽寫」',
+          'audio-capture': '🎤 找不到麥克風，或麥克風被其他 App 占用，請關掉其他 App 再試',
+          'start-timeout': '🎤 麥克風沒有開起來，請再按一次',
+          unsupported: '這個瀏覽器不能用語音辨識。iPad 請直接用 Safari 開網頁（不要從主畫面的捷徑圖示開）',
+          'no-speech': '👂 沒有聽到聲音：看到「請開始唸」之後再唸，嘴巴靠近麥克風、大聲一點',
+        };
+
+        const runSpeechRecognition = ({ wordCount = 3, onReady, onDone }) => {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          let rec = null, finished = false, ready = false, lastError = null;
+          let startDelay = null, startWatchdog = null, listenTimer = null, stopWatchdog = null, readyFallback = null;
+          let finalAlts = null, latestText = '';
+
+          const clearTimers = () => [startDelay, startWatchdog, listenTimer, stopWatchdog, readyFallback].forEach(t => t && clearTimeout(t));
+          const finish = (alts, error) => {
+            if (finished) return;
+            finished = true;
+            clearTimers();
+            const clean = (alts || []).map(a => String(a || '').trim()).filter(Boolean);
+            onDone({ alts: clean, error: clean.length ? null : (error || 'no-speech') });
+          };
+          const markReady = () => {
+            if (ready || finished) return;
+            ready = true;
+            if (startWatchdog) clearTimeout(startWatchdog);
+            if (onReady) onReady();
+            listenTimer = setTimeout(() => {
+              try { rec.stop(); } catch (e) {}
+              // stop() 之後正常會收到結果/結束事件；2 秒還沒有就用目前聽到的內容收尾
+              stopWatchdog = setTimeout(() => finish(finalAlts || [latestText], lastError), 2000);
+            }, Math.min(15000, 4000 + wordCount * 800));
+          };
+
+          const begin = () => {
+            if (finished) return;
+            try {
+              rec = new SR();
+              rec.lang = 'en-US';
+              rec.continuous = false;
+              rec.interimResults = true;
+              rec.maxAlternatives = 5;
+            } catch (e) { finish([], 'unsupported'); return; }
+
+            rec.onaudiostart = markReady;
+            rec.onstart = () => { readyFallback = setTimeout(markReady, 600); };
+            rec.onresult = (event) => {
+              latestText = Array.from(event.results).map(r => r[0] && r[0].transcript).join(' ');
+              const last = event.results[event.results.length - 1];
+              if (last && last.isFinal) {
+                const alts = [];
+                if (event.results.length === 1) {
+                  for (let i = 0; i < last.length; i++) alts.push(last[i].transcript);
+                } else {
+                  alts.push(latestText);
+                }
+                finalAlts = alts;
+                finish(finalAlts);
+              }
+            };
+            rec.onerror = (event) => {
+              lastError = event.error;
+              // 'aborted' / 'no-speech' 時如果其實已經聽到一些內容，就拿來用
+              if (latestText) finish([latestText]);
+              else if (event.error !== 'aborted') finish([], event.error);
+            };
+            rec.onend = () => finish(finalAlts || [latestText], lastError);
+
+            try { rec.start(); } catch (e) { finish([], 'start-timeout'); return; }
+            startWatchdog = setTimeout(() => {
+              if (!ready) { try { rec.abort(); } catch (e) {} finish([], 'start-timeout'); }
+            }, 4000);
+          };
+
+          if (!SR) { setTimeout(() => finish([], 'unsupported'), 0); return { stop() {}, abort() {} }; }
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+          startDelay = setTimeout(begin, 300);
+
+          return {
+            // 學生自己按「停止」：讓辨識器把目前聽到的內容送出來
+            stop() { if (rec && ready) { try { rec.stop(); } catch (e) {} } else { finished = true; clearTimers(); try { rec && rec.abort(); } catch (e) {} onDone({ alts: [], error: null, cancelled: true }); } },
+            // 離開畫面時直接放棄，不回報結果
+            abort() { finished = true; clearTimers(); try { rec && rec.abort(); } catch (e) {} },
+          };
+        };
+
         const SpeechEvaluator = ({ targetText, onSuccess }) => {
           const [isListening, setIsListening] = useState(false);
           const [result, setResult] = useState('idle');
           const [transcript, setTranscript] = useState('');
-          const timeoutRef = useRef(null);
-          const recognitionRef = useRef(null);
-
           const onSuccessRef = useRef(onSuccess);
           useEffect(() => {
               onSuccessRef.current = onSuccess;
@@ -1927,115 +2026,73 @@
              return str;
           }
 
+          // 判斷唸的內容跟目標是否夠接近 (沿用原本的判定標準，沒有改寬鬆或嚴格)
+          const isGoodMatch = (spoken, target) => {
+            const s = normalizeText(spoken);
+            const t = normalizeText(target);
+            if (!s) return false;
+            if (s === t || t.includes(s) || s.includes(t)) return true;
+            const distance = getLevenshteinDistance(s, t);
+            const maxLength = Math.max(s.length, t.length);
+            return 1 - (distance / maxLength) > 0.8;
+          };
+
+          const handleRef = useRef(null);
+          useEffect(() => () => { if (handleRef.current) handleRef.current.abort(); }, []);
+
+          // 換題時把狀態歸零，正在聽的也一併取消
           useEffect(() => {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (SpeechRecognition) {
-              recognitionRef.current = new SpeechRecognition();
-              recognitionRef.current.continuous = false;
-              recognitionRef.current.lang = 'en-US';
-              recognitionRef.current.interimResults = false;
-
-              recognitionRef.current.onresult = (event) => {
-                if (timeoutRef.current) clearTimeout(timeoutRef.current);
-                const spokenText = event.results[0][0].transcript;
-                setTranscript(spokenText);
-                evaluate(spokenText, targetText);
-                setIsListening(false);
-              };
-
-              recognitionRef.current.onerror = (event) => {
-                if (timeoutRef.current) clearTimeout(timeoutRef.current);
-                console.error("Speech error", event.error);
-                // 語音辨識是送到瀏覽器雲端服務做的，不是裝置本機處理，所以
-                // 網路不穩定時常常會失敗——但預設訊息只會說「沒聽到聲音」，
-                // 學生會誤以為是自己發音或麥克風的問題，一直重試也沒用。
-                // 這裡依照瀏覽器回報的錯誤類型分開顯示，網路問題才提示網路。
-                if (event.error === 'network') {
-                  setResult('network');
-                } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                  setResult('denied');
-                } else if (event.error === 'audio-capture') {
-                  setResult('nomic');
-                } else {
-                  setResult('error');
-                }
-                setIsListening(false);
-              };
-
-              recognitionRef.current.onend = () => {
-                setIsListening(false);
-              };
-            }
-            return () => {
-                if (timeoutRef.current) clearTimeout(timeoutRef.current);
-            }
+              if (handleRef.current) { handleRef.current.abort(); handleRef.current = null; }
+              setIsListening(false);
+              setResult('idle');
+              setTranscript('');
           }, [targetText]);
 
           const startListening = (e) => {
             if (e) e.stopPropagation();
-            if (!recognitionRef.current) {
-                alert("您的瀏覽器不支援語音辨識功能 (請使用 Chrome 或 Edge)");
-                return;
-            }
-            setResult('listening');
-            setTranscript('...');
+            if (isListening) return;
+            setResult('preparing');
+            setTranscript('');
             setIsListening(true);
-            recognitionRef.current.start();
-
-            if (timeoutRef.current) clearTimeout(timeoutRef.current);
-            timeoutRef.current = setTimeout(() => {
-                if (recognitionRef.current) recognitionRef.current.stop();
-                setResult('error');
+            const target = targetText;
+            handleRef.current = runSpeechRecognition({
+              wordCount: target.split(/\s+/).length,
+              onReady: () => setResult('listening'),
+              onDone: ({ alts, error, cancelled }) => {
+                handleRef.current = null;
                 setIsListening(false);
-            }, 5000);
+                if (cancelled) { setResult('idle'); return; }
+                if (!alts.length) {
+                  console.warn('[nypspassport] 語音辨識失敗:', error);
+                  setResult('err:' + error);
+                  return;
+                }
+                const hit = alts.find(a => isGoodMatch(a, target));
+                setTranscript(hit || alts[0]);
+                if (hit) {
+                  setResult('success');
+                  if (onSuccessRef.current) onSuccessRef.current();
+                } else {
+                  setResult('fail');
+                }
+              },
+            });
           };
 
           const stopListening = (e) => {
             if (e) e.stopPropagation();
-            if (recognitionRef.current) {
-              recognitionRef.current.stop();
-            }
-            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            if (handleRef.current) handleRef.current.stop();
           };
-
-          const evaluate = (spoken, target) => {
-            const s = normalizeText(spoken);
-            const t = normalizeText(target);
-
-            if (s === t || t.includes(s) || s.includes(t)) {
-              setResult('success');
-              if (onSuccessRef.current) onSuccessRef.current(); 
-              return;
-            }
-
-            const distance = getLevenshteinDistance(s, t);
-            const maxLength = Math.max(s.length, t.length);
-            const similarity = 1 - (distance / maxLength);
-
-            if (similarity > 0.8) {
-                setResult('success');
-                if (onSuccessRef.current) onSuccessRef.current(); 
-            } else {
-                setResult('fail');
-            }
-          };
-
-          useEffect(() => {
-              setResult('idle');
-              setTranscript('');
-          }, [targetText]);
 
           return (
             <div className="mt-3 border-t pt-2">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex-1">
-                    {result === 'listening' && <span className="text-sky-500 text-sm animate-pulse">正在聆聽...</span>}
+                    {result === 'preparing' && <span className="text-gray-400 text-sm">麥克風準備中，等一下…</span>}
+                    {result === 'listening' && <span className="text-red-500 text-sm font-bold animate-pulse">🔴 請開始唸！</span>}
                     {result === 'success' && <span className="text-green-600 font-bold flex items-center gap-1"><Icons.Star size={14} fill="currentColor"/> Perfect!</span>}
                     {result === 'good' && <span className="text-orange-500 font-bold">Good! ({transcript})</span>}
-                    {result === 'error' && <span className="text-red-400 text-xs">沒聽到聲音，請再試一次（如果一直都聽不到，可能是網路不穩定）</span>}
-                    {result === 'network' && <span className="text-amber-500 text-xs">⚠️ 網路連線不穩定，語音辨識連不上，請稍後再試，或直接找老師手動過關</span>}
-                    {result === 'denied' && <span className="text-red-400 text-xs">瀏覽器沒有麥克風權限，請檢查瀏覽器設定是否允許使用麥克風</span>}
-                    {result === 'nomic' && <span className="text-red-400 text-xs">偵測不到麥克風，請確認裝置有麥克風、沒有被其他程式占用</span>}
+                    {result.startsWith('err:') && <span className="text-orange-500 text-xs font-bold">{SPEECH_ERROR_MSG[result.slice(4)] || SPEECH_ERROR_MSG['no-speech']}</span>}
                     {result === 'idle' && <span className="text-gray-400 text-xs">點擊麥克風練習發音</span>}
                 </div>
                 
@@ -2601,25 +2658,29 @@
           );
         };
 
-        const READING_ERROR_MSG = {
-          network: '📡 網路不穩，語音辨識連不上，等一下再試試看',
-          'not-allowed': '🎤 麥克風沒有開啟權限，請老師幫忙開啟',
-          'service-not-allowed': '🎤 麥克風沒有開啟權限，請老師幫忙開啟',
-          'audio-capture': '🎤 找不到麥克風，請確認有接上耳麥',
-        };
 
-        const ReadingPlayer = ({ lesson, lessonProgress, onLineResult, onBack, speak }) => {
+        const READING_SLOW_RATE = 0.55;
+
+        const ReadingPlayer = ({ lesson, lessonProgress, onLineResult, onLineMiss, onFlagLessonForTeacher, onBack, speak }) => {
           const [activeKey, setActiveKey] = useState(null);
           const [feedback, setFeedback] = useState({});
           const [fails, setFails] = useState({});
           const [showZh, setShowZh] = useState(true);
-          const recognitionRef = useRef(null);
-          const timeoutRef = useRef(null);
+          // 紅字單獨練：{ [句子key]: { words: [要練的字...], passed: { 索引: true }, heard: { 索引: '電腦聽到的' } } }
+          const [drill, setDrill] = useState({});
+          // 載具偵測不到聲音：不管是哪一句 (或紅字練習)，只要連續 3 次都是
+          // 麥克風/網路出錯、中間一次都沒有成功聽到聲音，就判定「這台載具
+          // 現在收不到聲音」，跳出提示讓學生換一台，或整課改成唸給老師聽。
+          // 唸錯 (電腦有聽到但字對不上) 不算，只算完全聽不到的。
+          const [techStreak, setTechStreak] = useState(0);
+          const [techDismissed, setTechDismissed] = useState(false);
+          const noteSpeechOutcome = (heardSomething) => {
+            if (heardSomething) setTechStreak(0);
+            else setTechStreak(n => n + 1);
+          };
+          const handleRef = useRef(null);
 
-          useEffect(() => () => {
-            if (timeoutRef.current) clearTimeout(timeoutRef.current);
-            if (recognitionRef.current) { try { recognitionRef.current.abort(); } catch (e) {} }
-          }, []);
+          useEffect(() => () => { if (handleRef.current) handleRef.current.abort(); }, []);
 
           const saved = (lessonProgress && lessonProgress.lines) || {};
           const doneCount = lesson.lines.filter(l => {
@@ -2643,49 +2704,78 @@
               }
             } else {
               setFails(f => ({ ...f, [key]: (f[key] || 0) + 1 }));
+              // 記錄「電腦有聽到、但字對不上」的失敗 (不含麥克風/網路問題)，
+              // 給老師後台統計全班最常唸不過的句子和單字。
+              const missWords = result.words.filter(w => w.status === 'miss')
+                .map(w => w.display.toLowerCase().replace(/[^a-z']/g, '')).filter(Boolean);
+              if (onLineMiss) onLineMiss(lesson.id, key, missWords);
             }
+            // 有紅字就準備好「紅字單獨練」的清單 (先不打開，學生按了才打開)
+            const missList = [];
+            result.words.forEach(w => {
+              if (w.status !== 'miss') return;
+              const clean = w.display.replace(/[^A-Za-z0-9' ]/g, '');
+              if (clean && !missList.some(x => x.toLowerCase() === clean.toLowerCase())) missList.push(clean);
+            });
+            setDrill(d => ({ ...d, [key]: missList.length ? { words: missList, passed: {}, heard: {}, open: false } : null }));
+          };
+
+          const toggleDrill = (key) => setDrill(d => d[key] ? ({ ...d, [key]: { ...d[key], open: !d[key].open } }) : d);
+
+          // 紅字單獨練：一次只唸一個字
+          const startWordDrill = (key, wi, word) => {
+            const dkey = `${key}::${wi}`;
+            if (activeKey === dkey) { if (handleRef.current) handleRef.current.stop(); return; }
+            if (activeKey) return;
+            setActiveKey(dkey);
+            setFeedback(f => ({ ...f, [dkey]: { status: 'preparing' } }));
+            handleRef.current = runSpeechRecognition({
+              wordCount: 1,
+              onReady: () => setFeedback(f => ({ ...f, [dkey]: { status: 'listening' } })),
+              onDone: ({ alts, error, cancelled }) => {
+                handleRef.current = null;
+                setActiveKey(null);
+                if (cancelled) { setFeedback(f => ({ ...f, [dkey]: null })); return; }
+                noteSpeechOutcome(alts.length > 0);
+                if (!alts.length) { setFeedback(f => ({ ...f, [dkey]: { status: 'error', error } })); return; }
+                const ok = scoreReadingBest(word, alts).passed;
+                setFeedback(f => ({ ...f, [dkey]: { status: ok ? 'pass' : 'fail' } }));
+                setDrill(d => {
+                  const cur = d[key];
+                  if (!cur) return d;
+                  return { ...d, [key]: { ...cur, passed: { ...cur.passed, [wi]: cur.passed[wi] || ok }, heard: { ...cur.heard, [wi]: alts[0] } } };
+                });
+              },
+            });
           };
 
           const startListening = (line) => {
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) { alert('這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge'); return; }
-            if (activeKey) return;
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
             const key = readingLineKey(line);
-            const rec = new SR();
-            rec.lang = 'en-US';
-            rec.continuous = false;
-            rec.interimResults = false;
-            rec.maxAlternatives = 5;
-            recognitionRef.current = rec;
-            let handled = false;
-            const finish = () => {
-              if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null; }
-              setActiveKey(null);
-            };
-            rec.onresult = (event) => {
-              handled = true;
-              finish();
-              const res = event.results[0];
-              const alts = [];
-              for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
-              handleResult(line, scoreReadingBest(line.text, alts));
-            };
-            rec.onerror = (event) => {
-              handled = true;
-              finish();
-              setFeedback(f => ({ ...f, [key]: { status: 'error', error: event.error } }));
-            };
-            rec.onend = () => {
-              finish();
-              if (!handled) setFeedback(f => ({ ...f, [key]: { status: 'error', error: 'no-speech' } }));
-            };
+            // 正在聽這一句時再按一次 = 唸完了，提早結束
+            if (activeKey === key) { if (handleRef.current) handleRef.current.stop(); return; }
+            if (activeKey) return;
             setActiveKey(key);
-            setFeedback(f => ({ ...f, [key]: { status: 'listening' } }));
-            try { rec.start(); } catch (e) { finish(); return; }
-            // 句子越長給越多時間，最多 15 秒
-            const wordCount = line.text.split(/\s+/).length;
-            timeoutRef.current = setTimeout(() => { try { rec.stop(); } catch (e) {} }, Math.min(15000, 4000 + wordCount * 800));
+            setFeedback(f => ({ ...f, [key]: { status: 'preparing' } }));
+            setDrill(d => d[key] ? ({ ...d, [key]: { ...d[key], open: false } }) : d);
+            handleRef.current = runSpeechRecognition({
+              wordCount: line.text.split(/\s+/).length,
+              onReady: () => setFeedback(f => ({ ...f, [key]: { status: 'listening' } })),
+              onDone: ({ alts, error, cancelled }) => {
+                handleRef.current = null;
+                setActiveKey(null);
+                if (cancelled) { setFeedback(f => ({ ...f, [key]: null })); return; }
+                noteSpeechOutcome(alts.length > 0);
+                if (!alts.length) {
+                  console.warn('[nypspassport] 語音辨識失敗:', error);
+                  setFeedback(f => ({ ...f, [key]: { status: 'error', error } }));
+                  // 麥克風/網路一直出問題也算失敗次數，這樣才會出現「請老師聽」，
+                  // 學生不會因為載具的問題被卡在同一句過不去。
+                  setFails(f => ({ ...f, [key]: (f[key] || 0) + 1 }));
+                  return;
+                }
+                handleResult(line, scoreReadingBest(line.text, alts));
+              },
+            });
           };
 
           const flagForTeacher = (line) => {
@@ -2694,19 +2784,51 @@
             onLineResult(lesson.id, key, { best: prev.best || 0, passed: false, teacher: true });
           };
 
+          // 整課改成唸給老師聽：還沒過關的句子一次全部標成「請老師聽」
+          const flagLessonForTeacher = () => {
+            const keys = lesson.lines.map(readingLineKey).filter(k => !(saved[k] && (saved[k].passed || saved[k].teacher)));
+            if (!keys.length) return;
+            if (!window.confirm(`這台載具好像收不到聲音。\n要把這一課還沒過的 ${keys.length} 句，全部改成「唸給老師聽」嗎？`)) return;
+            if (onFlagLessonForTeacher) onFlagLessonForTeacher(lesson.id, keys);
+            setTechDismissed(true);
+          };
+          const showTechBanner = techStreak >= 3 && !techDismissed && !allDone;
+
           return (
             <div className="min-h-screen bg-sky-50 font-sans pb-20">
               <Header title={`課文朗讀 ${lesson.short}`} subtitle={`已完成 ${doneCount} / ${lesson.lines.length} 句`} onBack={onBack} />
               <div className="p-4 max-w-2xl mx-auto">
                 <div className="bg-white/70 rounded-xl p-3 mb-4 text-xs text-gray-500 leading-relaxed">
-                  先按 🔊 聽一次，再按 🎤 跟著唸，整課都唸完會給你總分。
-                  <span className="text-red-500 font-bold">紅色的字</span>代表電腦沒聽清楚，點一下可以聽正確發音。
+                  先按 🔊 聽一次，再按 🎤，<span className="text-red-500 font-bold">看到「🔴 請開始唸」</span>再開口唸，整課都唸完會給你總分。
+                  <span className="text-red-500 font-bold">紅色的字</span>代表電腦沒聽清楚，點一下可以聽正確發音；唸不過的話可以按「🔍 紅字單獨練」一個字一個字練。
                   <div className="mt-2">
                     <button onClick={() => setShowZh(v => !v)} className="px-3 py-1 bg-white rounded-full font-bold text-sky-600 shadow-sm hover:bg-sky-100">
                       {showZh ? '隱藏中文翻譯' : '顯示中文翻譯'}
                     </button>
                   </div>
                 </div>
+
+                {showTechBanner && (
+                  <div className="sticky top-20 z-40 mb-4 bg-orange-50 border-2 border-orange-300 rounded-2xl p-4 shadow-lg">
+                    <div className="font-bold text-orange-700 text-base mb-1">📵 這台載具好像收不到聲音</div>
+                    <div className="text-xs text-orange-700 leading-relaxed mb-3">
+                      已經連續 {techStreak} 次都沒有聽到聲音，可能是載具或網路的問題，不是你唸得不好。可以請老師幫忙檢查：
+                      <ul className="list-disc ml-5 mt-1">
+                        <li>iPad「設定 &gt; 一般 &gt; 鍵盤」的「啟用聽寫」有沒有打開</li>
+                        <li>iPad「設定 &gt; App &gt; Safari &gt; 麥克風」是不是「允許」</li>
+                        <li>網路有沒有連上、麥克風有沒有被手或保護殼擋住</li>
+                      </ul>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => { setTechDismissed(true); setTechStreak(0); }} className="px-3 py-2 bg-white text-orange-700 rounded-full text-xs font-bold shadow-sm hover:bg-orange-100">
+                        🔄 換一台載具 / 檢查好了再試
+                      </button>
+                      <button onClick={flagLessonForTeacher} className="px-3 py-2 bg-orange-500 text-white rounded-full text-xs font-bold shadow-sm hover:bg-orange-600">
+                        👩‍🏫 這一課改成唸給老師聽
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-4">
                   {lesson.lines.map(line => {
@@ -2753,12 +2875,17 @@
                             <button onClick={() => speak(line.text)} className="px-3 py-1.5 bg-white text-sky-600 rounded-full text-xs font-bold shadow-sm hover:bg-sky-100">
                               🔊 聽一次
                             </button>
+                            <button onClick={() => speak(line.text, READING_SLOW_RATE)} className="px-3 py-1.5 bg-white text-sky-600 rounded-full text-xs font-bold shadow-sm hover:bg-sky-100">
+                              🐢 慢慢聽
+                            </button>
                             <button
                               onClick={() => startListening(line)}
                               disabled={!!activeKey && !isListening}
-                              className={`px-3 py-1.5 rounded-full text-xs font-bold shadow-sm disabled:opacity-40 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-sky-500 text-white hover:bg-sky-600'}`}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold shadow-sm disabled:opacity-40 ${isListening ? (fb && fb.status === 'listening' ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-300 text-gray-600') : 'bg-sky-500 text-white hover:bg-sky-600'}`}
                             >
-                              {isListening ? '🎤 聆聽中...' : isDone ? '🎤 再唸一次' : '🎤 唸唸看'}
+                              {isListening
+                                ? (fb && fb.status === 'listening' ? '🔴 請開始唸！唸完按這裡' : '⏳ 麥克風準備中…')
+                                : isDone ? '🎤 再唸一次' : '🎤 唸唸看'}
                             </button>
                             {failCount >= 3 && !isDone && !(rec && rec.teacher) && (
                               <button onClick={() => flagForTeacher(line)} className="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-full text-xs font-bold hover:bg-amber-200">
@@ -2774,14 +2901,59 @@
                           )}
                           {fb && fb.status === 'fail' && (
                             <div className="text-sm mt-1.5">
-                              <p className="font-bold text-red-500">再試一次！紅色的字電腦沒聽清楚，點一下可以聽正確發音。</p>
+                              <p className="font-bold text-red-500">再試一次！紅色的字電腦沒聽清楚，可以先按 🐢 慢慢聽，或用下面的「紅字單獨練」。</p>
                               <p className="text-xs text-gray-400 mt-0.5">電腦聽到：「{fb.heard || '（沒有聽到內容）'}」</p>
                               {failCount >= 3 && <p className="text-xs text-amber-600 mt-0.5">試了好幾次還是不行？可能是麥克風或網路的問題，可以按「請老師聽」，唸給老師聽也算。</p>}
                             </div>
                           )}
+                          {drill[key] && !isListening && (() => {
+                            const d = drill[key];
+                            const allPassed = d.words.every((_, wi) => d.passed[wi]);
+                            return (
+                              <div className="mt-2">
+                                <button onClick={() => toggleDrill(key)} className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-full text-xs font-bold hover:bg-rose-100">
+                                  {d.open ? '收起紅字練習' : `🔍 紅字單獨練（${d.words.length} 個字）`}
+                                </button>
+                                {d.open && (
+                                  <div className="mt-2 bg-white rounded-xl p-3 shadow-sm space-y-2">
+                                    <p className="text-xs text-gray-500">一次唸一個字：先聽 🔊 或 🐢，再按 🎤 唸這個字。全部變綠色就回去唸整句。</p>
+                                    {d.words.map((word, wi) => {
+                                      const dkey = `${key}::${wi}`;
+                                      const wf = feedback[dkey];
+                                      const busy = activeKey === dkey;
+                                      const ok = d.passed[wi];
+                                      return (
+                                        <div key={wi} className={`flex items-center gap-2 flex-wrap rounded-lg px-2 py-1.5 ${ok ? 'bg-green-50' : 'bg-rose-50'}`}>
+                                          <span className={`font-bold text-lg min-w-[72px] ${ok ? 'text-green-600' : 'text-rose-600'}`}>{ok ? '✓ ' : ''}{word}</span>
+                                          <button onClick={() => speak(word)} className="px-2 py-1 bg-white rounded-full text-xs font-bold text-sky-600 shadow-sm">🔊</button>
+                                          <button onClick={() => speak(word, READING_SLOW_RATE)} className="px-2 py-1 bg-white rounded-full text-xs font-bold text-sky-600 shadow-sm">🐢</button>
+                                          <button
+                                            onClick={() => startWordDrill(key, wi, word)}
+                                            disabled={!!activeKey && !busy}
+                                            className={`px-2 py-1 rounded-full text-xs font-bold shadow-sm disabled:opacity-40 ${busy ? (wf && wf.status === 'listening' ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-300 text-gray-600') : 'bg-sky-500 text-white'}`}
+                                          >
+                                            {busy ? (wf && wf.status === 'listening' ? '🔴 唸！' : '⏳') : '🎤'}
+                                          </button>
+                                          {!busy && wf && wf.status === 'fail' && !ok && <span className="text-xs text-gray-400">電腦聽到：「{d.heard[wi]}」，再試一次</span>}
+                                          {!busy && wf && wf.status === 'error' && <span className="text-xs text-orange-500">{SPEECH_ERROR_MSG[wf.error] || SPEECH_ERROR_MSG['no-speech']}</span>}
+                                        </div>
+                                      );
+                                    })}
+                                    {allPassed && (
+                                      <div className="flex items-center gap-2 flex-wrap pt-1">
+                                        <span className="text-sm font-bold text-green-600">👍 紅字都練好了！</span>
+                                        <button onClick={() => startListening(line)} disabled={!!activeKey} className="px-3 py-1.5 bg-sky-500 text-white rounded-full text-xs font-bold disabled:opacity-40">🎤 再唸一次整句</button>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
                           {fb && fb.status === 'error' && (
                             <p className="text-sm mt-1.5 font-bold text-orange-500">
-                              {READING_ERROR_MSG[fb.error] || '👂 沒有聽到聲音，請靠近麥克風、大聲一點再唸一次'}
+                              {SPEECH_ERROR_MSG[fb.error] || SPEECH_ERROR_MSG['no-speech']}
+                              {failCount >= 3 && <span className="block text-xs text-amber-600 font-normal mt-0.5">一直不行的話，可以按「請老師聽，先跳過」，唸給老師聽也算。</span>}
                             </p>
                           )}
                         </div>
@@ -2793,7 +2965,9 @@
                 {allDone && (
                   <div className="mt-8 rounded-2xl p-5 text-center bg-white shadow">
                     <div className="text-sm text-gray-400 font-bold">整課分數</div>
-                    <div className="text-5xl font-black text-emerald-500 my-1">{totalScore !== null ? totalScore : '--'}<span className="text-xl ml-1">分</span></div>
+                    {totalScore !== null
+                      ? <div className="text-5xl font-black text-emerald-500 my-1">{totalScore}<span className="text-xl ml-1">分</span></div>
+                      : <div className="text-2xl font-black text-amber-600 my-2">👩‍🏫 這一課請唸給老師聽</div>}
                     <div className="text-sm font-bold text-gray-600">
                       {totalScore === null ? '' : totalScore >= 90 ? '🌟 太厲害了，唸得非常清楚！' : totalScore >= 75 ? '👍 很不錯！紅色的字可以再多練幾次' : '💪 完成了！多聽幾次示範、再挑戰更高分'}
                     </div>
@@ -2811,7 +2985,7 @@
           );
         };
 
-        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onExit }) => {
+        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onReadingLine, onReadingMiss, onReadingFlagAll, onExit }) => {
           const [mode, setMode] = useState('menu');
 
           // 課文朗讀：目前正在唸哪一課
@@ -2903,7 +3077,8 @@
           const [chScrambleParts, setChScrambleParts] = useState({ available: [], placed: [] });
 
           // --- 核心語音功能 (防卡死增強版) ---
-          const speak = (text) => {
+          // rate：語速，預設 0.85；「🐢 慢慢聽」會傳比較慢的速度進來
+          const speak = (text, rate = 0.85) => {
             if ('speechSynthesis' in window) {
               window.speechSynthesis.cancel();
               
@@ -2918,7 +3093,7 @@
 
               const utterance = new SpeechSynthesisUtterance(textToSpeak);
               utterance.lang = 'en-US'; 
-              utterance.rate = 0.85;
+              utterance.rate = rate;
               utterance.pitch = 1.0; 
               utterance.volume = 1.0; 
               
@@ -3556,6 +3731,8 @@
                 lesson={lesson}
                 lessonProgress={(readingProgress || {})[lesson.id]}
                 onLineResult={(lessonId, key, record) => onReadingLine && onReadingLine(lessonId, key, record)}
+                onLineMiss={(lessonId, key, words) => onReadingMiss && onReadingMiss(lessonId, key, words)}
+                onFlagLessonForTeacher={(lessonId, keys) => onReadingFlagAll && onReadingFlagAll(lessonId, keys)}
                 onBack={() => setMode('reading_list')}
                 speak={speak}
               />
@@ -5126,6 +5303,38 @@
           });
           const topMistakes = Object.values(mistakeTally).sort((a, b) => b.count - a.count).slice(0, 5);
 
+          // 課文朗讀：全班最常唸不過的句子/單字 (只算「電腦有聽到但字對不上」，
+          // 不含麥克風或網路的問題)。排序先看幾位同學卡住，再看總失敗次數。
+          const readingLineTally = {};
+          const readingWordTally = {};
+          students.forEach(s => {
+            const rp = s.readingProgress || {};
+            READING_LESSONS.forEach(l => {
+              const lp = rp[l.id];
+              if (!lp) return;
+              l.lines.forEach(line => {
+                const k = readingLineKey(line);
+                const f = ((lp.lines || {})[k] || {}).fails || 0;
+                if (!f) return;
+                const id = `${l.id}__${k}`;
+                if (!readingLineTally[id]) readingLineTally[id] = { id, label: `${l.short} 第 ${line.id || line.n} 句`, text: line.text, fails: 0, studentCount: 0 };
+                readingLineTally[id].fails += f;
+                readingLineTally[id].studentCount += 1;
+              });
+              Object.entries(lp.missWords || {}).forEach(([w, c]) => {
+                if (!c) return;
+                if (!readingWordTally[w]) readingWordTally[w] = { word: w, count: 0, students: new Set() };
+                readingWordTally[w].count += c;
+                readingWordTally[w].students.add(s.id);
+              });
+            });
+          });
+          const byStuck = (a, b) => (b.studentCount - a.studentCount) || (b.count - a.count);
+          const topReadingLines = Object.values(readingLineTally)
+            .map(x => ({ ...x, count: x.fails })).sort(byStuck).slice(0, 5);
+          const topReadingWords = Object.values(readingWordTally)
+            .map(x => ({ word: x.word, count: x.count, studentCount: x.students.size })).sort(byStuck).slice(0, 5);
+
           return (
             <div className="min-h-screen bg-orange-50 font-sans pb-20">
               <Header
@@ -5243,6 +5452,43 @@
                         </ol>
                       </div>
                     )}
+                  </div>
+                )}
+
+                {selectedClass && !loading && (topReadingLines.length > 0 || topReadingWords.length > 0) && (
+                  <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 mb-6">
+                    <h3 className="font-bold text-emerald-700 mb-1 flex items-center gap-2">
+                      <span className="text-xl">📖</span> 課文朗讀：全班最常唸不過
+                    </h3>
+                    <p className="text-xs text-emerald-600 mb-3">只算「電腦有聽到、但字對不上」的情況，不含麥克風或網路的問題。可以挑這幾句、這幾個字上課一起練。</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {topReadingLines.length > 0 && (
+                        <div>
+                          <div className="text-xs font-bold text-emerald-700 mb-1">句子</div>
+                          <ol className="space-y-1.5">
+                            {topReadingLines.map((x, i) => (
+                              <li key={x.id} className="text-sm">
+                                <div className="text-emerald-900"><span className="font-bold mr-1">{i + 1}.</span>{x.text}</div>
+                                <div className="text-xs text-emerald-500">{x.label} · {x.studentCount} 人卡住 · 共失敗 {x.count} 次</div>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+                      {topReadingWords.length > 0 && (
+                        <div>
+                          <div className="text-xs font-bold text-emerald-700 mb-1">單字</div>
+                          <ol className="space-y-1">
+                            {topReadingWords.map((x, i) => (
+                              <li key={x.word} className="flex items-center justify-between text-sm">
+                                <span className="text-emerald-900"><span className="font-bold mr-1">{i + 1}.</span>{x.word}</span>
+                                <span className="text-emerald-500 font-bold text-xs">{x.studentCount} 人 · {x.count} 次</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -5369,7 +5615,12 @@
                                             <span className="font-bold text-emerald-800">課文朗讀 {l.short}</span>
                                             <span className="text-emerald-600 text-xs">整課唸完了{avg !== null ? `，平均 ${avg} 分` : ''}</span>
                                           </div>
-                                          {teacherLines.length > 0 && (
+                                          {teacherLines.length > 0 && (rp[l.id] || {}).deviceIssue && (
+                                            <div className="text-xs text-orange-700 font-bold mt-1">
+                                              📵 載具偵測不到聲音，學生把{teacherLines.length === l.lines.length ? '「整課」' : `第 ${teacherLines.map(x => x.id || x.n).join('、')} 句`}改成唸給老師聽，蓋章前請他唸給你聽
+                                            </div>
+                                          )}
+                                          {teacherLines.length > 0 && !(rp[l.id] || {}).deviceIssue && (
                                             <div className="text-xs text-amber-700 mt-1">
                                               ⚠️ 第 {teacherLines.map(x => x.id || x.n).join('、')} 句電腦一直判不過，學生按了「請老師聽」，蓋章前可以請他唸給你聽
                                             </div>
@@ -5872,6 +6123,38 @@
             } catch (err) { logWriteError('readingProgress (課文朗讀)', err); }
           };
 
+          // 課文朗讀：某一句「電腦有聽到但字對不上」時，記下這句失敗了一次、
+          // 以及哪些字沒唸清楚，給老師後台統計全班最常唸不過的句子/單字。
+          const onReadingMiss = async (lessonId, lineKey, missWords) => {
+            if (!studentProfile) return;
+            const inc = firebase.firestore.FieldValue.increment(1);
+            const wordCounts = {};
+            (missWords || []).forEach(w => { if (w) wordCounts[w] = inc; });
+            try {
+              await db.collection('students').doc(studentProfile.id).set({
+                readingProgress: { [lessonId]: { lines: { [lineKey]: { fails: inc } }, missWords: wordCounts } }
+              }, { merge: true });
+            } catch (err) { logWriteError('readingProgress (唸不過紀錄)', err); }
+          };
+
+          // 課文朗讀：載具偵測不到聲音時，學生可以把整課剩下的句子一次改成
+          // 「請老師聽」，並記下 deviceIssue，老師後台會特別標示。
+          const onReadingFlagAll = async (lessonId, lineKeys) => {
+            if (!studentProfile || !lineKeys || !lineKeys.length) return;
+            const lines = {};
+            lineKeys.forEach(k => { lines[k] = { passed: false, teacher: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }; });
+            try {
+              await db.collection('students').doc(studentProfile.id).set({
+                readingProgress: { [lessonId]: {
+                  lines,
+                  deviceIssue: true,
+                  deviceIssueAt: firebase.firestore.FieldValue.serverTimestamp(),
+                  updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                } }
+              }, { merge: true });
+            } catch (err) { logWriteError('readingProgress (整課請老師聽)', err); }
+          };
+
           // 老師幫「課文朗讀」蓋章：跟任務蓋章一樣，給點數 + 同步金幣/排行榜點數。
           const teacherStampReading = async (studentId, lessonId, label, teacherName) => {
             const studentRef = db.collection('students').doc(studentId);
@@ -6186,6 +6469,8 @@
                 onEquipItem={onEquipItem}
                 readingProgress={studentProfile.readingProgress || {}}
                 onReadingLine={onReadingLine}
+                onReadingMiss={onReadingMiss}
+                onReadingFlagAll={onReadingFlagAll}
                 onExit={logout}
               />
             );
