@@ -29,10 +29,14 @@ service cloud.firestore {
       return email == 'teacher@nypspassport.local';
     }
 
-    // 台灣時間 (UTC+8) 的「第幾天」，用伺服器時間算，學生改不了。
-    // index.html 的 taiwanDayNumber() 用一模一樣的算法。
-    function taiwanDay() {
-      return math.floor((request.time.toMillis() + 28800000) / 86400000);
+    // 台灣時間 (UTC+8) 的「第幾天」，用伺服器時間檢查，學生改不了。
+    // index.html 的 taiwanDayNumber() 算出 d = floor((毫秒 + 8小時) / 一天)；
+    // 這裡不用除法 (規則語言的整數除法/math.floor 型別很挑)，改成只用乘法
+    // 檢查「d 天的開始 <= 現在 < d+1 天的開始」，意思完全一樣。
+    function isTaiwanDay(d) {
+      return d is int &&
+        d * 86400000 <= request.time.toMillis() + 28800000 &&
+        request.time.toMillis() + 28800000 < (d + 1) * 86400000;
     }
 
     // ---------------------------------------------------------------
@@ -111,10 +115,22 @@ service cloud.firestore {
       allow read: if isSignedIn();
 
       function dailyNotUsedToday() {
-        return resource.data.get('daily', {}).get('day', -1) != taiwanDay();
+        return !isTaiwanDay(resource.data.get('daily', {}).get('day', -1));
       }
       function dailyWriteIsToday() {
-        return request.resource.data.daily.day == taiwanDay() && dailyNotUsedToday();
+        return isTaiwanDay(request.resource.data.daily.day) && dailyNotUsedToday();
+      }
+
+      // 本週點數 weekPts.w<第幾週> 剛好 +1。週數 W 由 daily.week 帶進來，
+      // 這裡檢查它真的是「今天」所在的那一週 (週一開始)：W*7 <= day+3 < W*7+7
+      function weeklyPlusOne() {
+        let d = request.resource.data.daily;
+        let k = 'w' + string(d.week);
+        let oldW = resource.data.get('weekPts', {});
+        return d.week is int &&
+          d.week * 7 <= d.day + 3 && d.day + 3 < d.week * 7 + 7 &&
+          request.resource.data.get('weekPts', {}).diff(oldW).affectedKeys().hasOnly([k]) &&
+          request.resource.data.weekPts[k] == oldW.get(k, 0) + 1;
       }
 
       allow create: if
@@ -136,14 +152,15 @@ service cloud.firestore {
            request.resource.data.wardrobe.size() >= resource.data.get('wardrobe', []).size()) &&
          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['daily']) ||
            (dailyWriteIsToday() && request.resource.data.daily.correct == false))) ||
-        // 每日挑戰答對：金幣、排行榜點數各 +1，而且同時建立今天的點數紀錄
+        // 每日挑戰答對：金幣、排行榜點數、本週點數 (weekPts) 各 +1，而且同時建立今天的點數紀錄
         (isSelf(studentId) &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'pointsTotal', 'daily']) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'pointsTotal', 'daily', 'weekPts']) &&
          dailyWriteIsToday() &&
          request.resource.data.daily.correct == true &&
          request.resource.data.get('coins', 0) == resource.data.get('coins', 0) + 1 &&
          request.resource.data.get('pointsTotal', 0) == resource.data.get('pointsTotal', 0) + 1 &&
-         existsAfter(/databases/$(database)/documents/students/$(studentId)/pointLogs/$('daily_' + string(taiwanDay()))));
+         weeklyPlusOne() &&
+         existsAfter(/databases/$(database)/documents/students/$(studentId)/pointLogs/$('daily_' + string(request.resource.data.daily.day))));
 
       allow delete: if isTeacher(request.auth.uid);
 
@@ -167,11 +184,12 @@ service cloud.firestore {
           request.resource.data.delta <= 100 &&
           request.resource.data.reason is string) ||
           (isSelf(studentId) &&
-          logId == 'daily_' + string(taiwanDay()) &&
+          isTaiwanDay(request.resource.data.day) &&
+          logId == 'daily_' + string(request.resource.data.day) &&
           request.resource.data.source == 'daily' &&
           request.resource.data.delta == 1 &&
           request.resource.data.reason is string &&
-          getAfter(/databases/$(database)/documents/students/$(studentId)).data.get('daily', {}).get('day', -1) == taiwanDay() &&
+          getAfter(/databases/$(database)/documents/students/$(studentId)).data.get('daily', {}).get('day', -1) == request.resource.data.day &&
           getAfter(/databases/$(database)/documents/students/$(studentId)).data.daily.correct == true);
 
         allow update, delete: if false;
@@ -205,12 +223,12 @@ service cloud.firestore {
         request.resource.data.phrase is int &&
         request.resource.data.phrase >= 0 &&
         request.resource.data.phrase <= 11 &&
-        request.resource.data.day == taiwanDay() &&
+        isTaiwanDay(request.resource.data.day) &&
         request.resource.data.read == false &&
         cardId in [
-          request.auth.uid + '_' + string(taiwanDay()) + '_0',
-          request.auth.uid + '_' + string(taiwanDay()) + '_1',
-          request.auth.uid + '_' + string(taiwanDay()) + '_2'
+          request.auth.uid + '_' + string(request.resource.data.day) + '_0',
+          request.auth.uid + '_' + string(request.resource.data.day) + '_1',
+          request.auth.uid + '_' + string(request.resource.data.day) + '_2'
         ];
 
       allow update: if isSignedIn() &&
