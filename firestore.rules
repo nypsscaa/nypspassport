@@ -124,7 +124,10 @@ service cloud.firestore {
       // 本週點數 weekPts.w<第幾週> 剛好 +1。週數 W 由 daily.week 帶進來，
       // 這裡檢查它真的是「今天」所在的那一週 (週一開始)：W*7 <= day+3 < W*7+7
       function weeklyPlusOne() {
-        let d = request.resource.data.daily;
+        return weeklyPlusOneFor(request.resource.data.daily);
+      }
+      // d 是 {day, week}：檢查 week 真的是 day 所在的那一週，而且 weekPts 只有那一週 +1
+      function weeklyPlusOneFor(d) {
         let k = 'w' + string(d.week);
         let oldW = resource.data.get('weekPts', {});
         return d.week is int &&
@@ -162,6 +165,18 @@ service cloud.firestore {
          weeklyPlusOne() &&
          existsAfter(/databases/$(database)/documents/students/$(studentId)/pointLogs/$('daily_' + string(request.resource.data.daily.day))));
 
+      // 錯題「今日複習」做完：點數、金幣、本週點數各 +1，一天一次 (reviewDone.day 必須是今天，
+      // 而且之前記錄的 reviewDone 不是今天)，同時建立 pointLogs/review_第幾天
+      allow update: if
+        isSelf(studentId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'pointsTotal', 'reviewDone', 'weekPts']) &&
+        isTaiwanDay(request.resource.data.reviewDone.day) &&
+        !isTaiwanDay(resource.data.get('reviewDone', {}).get('day', -1)) &&
+        request.resource.data.get('coins', 0) == resource.data.get('coins', 0) + 1 &&
+        request.resource.data.get('pointsTotal', 0) == resource.data.get('pointsTotal', 0) + 1 &&
+        weeklyPlusOneFor(request.resource.data.reviewDone) &&
+        existsAfter(/databases/$(database)/documents/students/$(studentId)/pointLogs/$('review_' + string(request.resource.data.reviewDone.day)));
+
       allow delete: if isTeacher(request.auth.uid);
 
       // -----------------------------------------------------------
@@ -178,7 +193,7 @@ service cloud.firestore {
         // 老師：一般加點用 source 'teacher'；重置密碼/搬班時會把學生原本的
         // 點數紀錄整批複製過去，其中可能有每日挑戰的 'daily' 紀錄，也要允許。
         allow create: if (isTeacher(request.auth.uid) &&
-          request.resource.data.source in ['teacher', 'daily'] &&
+          request.resource.data.source in ['teacher', 'daily', 'review'] &&
           request.resource.data.delta is number &&
           request.resource.data.delta >= -100 &&
           request.resource.data.delta <= 100 &&
@@ -190,7 +205,15 @@ service cloud.firestore {
           request.resource.data.delta == 1 &&
           request.resource.data.reason is string &&
           getAfter(/databases/$(database)/documents/students/$(studentId)).data.get('daily', {}).get('day', -1) == request.resource.data.day &&
-          getAfter(/databases/$(database)/documents/students/$(studentId)).data.daily.correct == true);
+          getAfter(/databases/$(database)/documents/students/$(studentId)).data.daily.correct == true) ||
+          // 錯題複習做完：review_第幾天，一天一筆，固定 1 點
+          (isSelf(studentId) &&
+          isTaiwanDay(request.resource.data.day) &&
+          logId == 'review_' + string(request.resource.data.day) &&
+          request.resource.data.source == 'review' &&
+          request.resource.data.delta == 1 &&
+          request.resource.data.reason is string &&
+          getAfter(/databases/$(database)/documents/students/$(studentId)).data.get('reviewDone', {}).get('day', -1) == request.resource.data.day);
 
         allow update, delete: if false;
       }

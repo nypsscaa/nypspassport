@@ -3640,6 +3640,8 @@
 
         // 錯題間隔複習：一次最多複習幾題；舊的錯題 (還沒有 due 欄位) 一律算「今天要複習」
         const REVIEW_PER_SESSION = 10;
+        // 「今日複習」整輪做完 (不管答對幾題) 的獎勵：點數 +1、金幣 +1，一天只能領一次
+        const REVIEW_POINTS = 1;
         const isMistakeDue = (m, today = taiwanDayNumber()) => !(m && typeof m.due === 'number' && m.due > today);
         const reviewSummary = (mistakes) => {
           const today = taiwanDayNumber();
@@ -4344,7 +4346,7 @@
                 <span className="text-4xl">🎯</span>
                 <div className="text-left flex-1">
                   <div className="text-xl font-bold">今日複習 {n} 題</div>
-                  <div className="text-pink-50 text-sm mt-1">之前答錯的字回來囉！隔 1、3、7 天各答對一次，就會從錯題本畢業 🎓</div>
+                  <div className="text-pink-50 text-sm mt-1">之前答錯的字回來囉！做完可得 +{REVIEW_POINTS} 點、+{REVIEW_POINTS} 金幣 (一天一次)。隔 1、3、7 天各答對一次就畢業 🎓</div>
                 </div>
                 <span className="bg-white text-rose-500 text-sm font-bold px-3 py-1 rounded-full animate-pulse whitespace-nowrap">GO!</span>
               </button>
@@ -4363,7 +4365,7 @@
           );
         };
 
-        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onReviewResult, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onClaimReward, weekPts, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onFocusLeave, cards, onSendCard, getCardsLeft, onMarkCardsRead, onExit }) => {
+        const LearningApp = ({ studentId, studentName, englishName, className, seatNumber, progress, totalPoints, mistakes, badges, coins, wardrobe, equipped, readingProgress, onStagePass, onMistake, onClearMistake, onReviewResult, reviewDone, onReviewComplete, onBadgeEarn, onTopicStart, onBuyItem, onEquipItem, onClaimReward, weekPts, onReadingLine, onReadingMiss, onReadingFlagAll, daily, onDailyAnswer, onFocusLeave, cards, onSendCard, getCardsLeft, onMarkCardsRead, onExit }) => {
           const [mode, setMode] = useState('menu');
 
           // 課文朗讀：目前正在唸哪一課
@@ -4729,6 +4731,17 @@
             const nextIndex = quizIndex + 1;
             if (nextIndex >= quizQueue.length) {
               setQuizIndex(nextIndex); // 觸發顯示總結畫面
+              // 今日複習整輪做完 (提早練習不算)：一天領一次 +1 點、+1 金幣
+              if (mode === 'mistake_review' && !reviewEarlyRef.current && onReviewComplete) {
+                if (reviewDone && reviewDone.day === taiwanDayNumber()) {
+                  setReviewReward('already');
+                } else {
+                  setReviewReward('sending');
+                  onReviewComplete(quizQueue.length)
+                    .then(() => setReviewReward('given'))
+                    .catch(() => setReviewReward('error'));
+                }
+              }
               return;
             }
             setQuizIndex(nextIndex);
@@ -4747,6 +4760,8 @@
           // 聽力/閱讀選擇題畫面重新出題，橫跨不同單元也沒關係，因為每一題
           // 都自己記著自己的 grade/topic/mistakeKey。
           const reviewEarlyRef = useRef(false);
+          // 這一輪複習的獎勵狀態：none (提早練習/沒資格) | sending | given | already | error
+          const [reviewReward, setReviewReward] = useState('none');
           const initMistakeReview = (early = false) => {
             const today = taiwanDayNumber();
             const items = Object.entries(mistakes || {})
@@ -4756,6 +4771,7 @@
               .slice(0, REVIEW_PER_SESSION);
             if (items.length === 0) return;
             reviewEarlyRef.current = !!early;
+            setReviewReward('none');
             setQuizStageName('review');
             setQuizQueue(items);
             setQuizIndex(0);
@@ -6077,6 +6093,18 @@
                       <p className="text-xl text-gray-600 mb-2">
                         這次答對: <span className="font-bold text-3xl text-green-600">{quizScore}</span> / {quizQueue.length}
                       </p>
+                      {reviewReward === 'given' && (
+                        <div className="mb-3 bg-amber-50 text-amber-700 font-bold rounded-xl px-3 py-2">🎁 完成今日複習：點數 +{REVIEW_POINTS}、金幣 +{REVIEW_POINTS}</div>
+                      )}
+                      {reviewReward === 'sending' && (
+                        <div className="mb-3 text-sky-500 text-sm animate-pulse">領取獎勵中…</div>
+                      )}
+                      {reviewReward === 'already' && (
+                        <div className="mb-3 text-gray-500 text-sm bg-gray-50 rounded-xl px-3 py-2">今天的複習獎勵已經領過了，明天再來！</div>
+                      )}
+                      {reviewReward === 'error' && (
+                        <div className="mb-3 text-red-500 text-sm bg-red-50 rounded-xl px-3 py-2">獎勵送出失敗 (可能今天已經領過，或 iPad 日期時間不對)，複習紀錄還是有存到喔</div>
+                      )}
                       <p className="text-sm text-gray-400 mb-6">
                         {reviewEarlyRef.current
                           ? '這次是提早練習，不會改變複習時間；到期那天再答對才算數喔！'
@@ -7731,6 +7759,30 @@
           // 「今天做過了」+ 金幣/排行榜點數 +1 + 一筆點數紀錄 (daily_第幾天)。
           // firestore.rules 會檢查這幾樣要同時成立、而且今天還沒領過，
           // 所以每人每天最多只拿得到 1 點。失敗時往外丟錯誤，畫面會顯示提示。
+          // 今日複習做完：點數、金幣、本週點數各 +1，同時建立今天那一筆點數紀錄
+          // (編號 review_第幾天)。firestore.rules 檢查一天只能領一次。
+          const onReviewComplete = async (count) => {
+            if (!studentProfile) return;
+            const day = taiwanDayNumber();
+            const week = taiwanWeekNumber(day);
+            const ref = db.collection('students').doc(studentProfile.id);
+            const batch = db.batch();
+            batch.set(ref, {
+              reviewDone: { day, week, count: count || 0, at: firebase.firestore.FieldValue.serverTimestamp() },
+              coins: firebase.firestore.FieldValue.increment(REVIEW_POINTS),
+              pointsTotal: firebase.firestore.FieldValue.increment(REVIEW_POINTS),
+              weekPts: { [weekKeyOf(week)]: firebase.firestore.FieldValue.increment(REVIEW_POINTS) },
+            }, { merge: true });
+            batch.set(ref.collection('pointLogs').doc(`review_${day}`), {
+              delta: REVIEW_POINTS,
+              reason: `🎯 完成今日錯題複習（${count || 0} 題）`,
+              source: 'review', by: '錯題複習', day,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+            try { await batch.commit(); }
+            catch (err) { logWriteError('reviewDone (錯題複習獎勵)', err); throw err; }
+          };
+
           const onDailyAnswer = async (challenge, correct, choice) => {
             if (!studentProfile) return;
             const day = taiwanDayNumber();
@@ -8158,6 +8210,8 @@
                 onReadingMiss={onReadingMiss}
                 onReadingFlagAll={onReadingFlagAll}
                 daily={studentProfile.daily || null}
+                reviewDone={studentProfile.reviewDone || null}
+                onReviewComplete={onReviewComplete}
                 onDailyAnswer={onDailyAnswer}
                 onExit={logout}
               />
