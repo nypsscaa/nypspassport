@@ -4310,13 +4310,26 @@
             if ((mode === 'arrange' || mode === 'spell') && spellingIndex < spellingQueue.length && spellingFeedback !== 'correct') {
               const current = spellingQueue[spellingIndex];
               burnedRef.current.add(current.en);
-              const next = pickReplacement(current, spellingQueue, currentGrade ? [currentGrade] : []);
+              // 拼字練習只在「同一個單元」裡換題，不會換成別的單元：
+              // 1. 同單元裡這一輪還沒出現過的題目
+              // 2. 找不到 (整個單元都在這一輪裡)，就跟後面還沒做的某一題交換順序
+              // 3. 已經是最後一題，就換成同單元前面做過的題目
+              const next = pickReplacement(current, spellingQueue, []);
+              const isSentence = current.en.includes(' ');
+              const sameShape = (it) => it && it.en && !burnedRef.current.has(it.en) && it.en.includes(' ') === isSentence;
+              const later = [];
+              for (let k = spellingIndex + 1; k < spellingQueue.length; k++) if (sameShape(spellingQueue[k])) later.push(k);
               if (next) {
                 setSpellingQueue(q => q.map((it, i) => (i === spellingIndex ? next : it)));
-              } else if (spellingIndex < spellingQueue.length - 1) {
-                // 真的找不到新題目，就跟後面某一題交換順序
-                const j = spellingIndex + 1 + Math.floor(Math.random() * (spellingQueue.length - spellingIndex - 1));
+              } else if (later.length) {
+                const j = later[Math.floor(Math.random() * later.length)];
                 setSpellingQueue(q => { const c = [...q]; [c[spellingIndex], c[j]] = [c[j], c[spellingIndex]]; return c; });
+              } else {
+                const done = spellingQueue.slice(0, spellingIndex).filter(sameShape);
+                if (done.length) {
+                  const pick = done[Math.floor(Math.random() * done.length)];
+                  setSpellingQueue(q => q.map((it, i) => (i === spellingIndex ? pick : it)));
+                }
               }
               swapped = true;
               if (onFocusLeave && currentGrade && currentTopic) onFocusLeave(currentGrade, currentTopic);
